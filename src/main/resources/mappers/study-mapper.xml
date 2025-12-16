@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="studyMapper">
+	
+    <resultMap id="studyResultMap" type="studyBoardBbs">
+		<id column="STUDY_NO" property="studyNo" />
+		<result column="STUDY_TITLE" property="studyTitle" />
+		<result column="STUDY_CONTENT" property="studyContent" />
+		<result column="STUDY_VIEW" property="studyView" />
+		<result column="STUDY_CREATE_DATE" property="studyCreateDate" />
+		<result column="STUDY_DELETE_STATUS" property="studyDeleteStatus" />
+		<result column="MEMBER_NO" property="memberNo" />
+		<result column="STUDY_CATEGORY" property="studyCategory" /> 
+		
+		<result column="MEMBER_NICK" property="writerNickName" /> 
+        <result column="REPLY_COUNT" property="replyCount" /> 
+    </resultMap>
+    
+    <resultMap id="replyResultMap" type="studyBoardReply">
+        <id column="STUDY_REPLY_NO" property="replyNo" />
+        <result column="STUDY_REPLY_CONTENT" property="replyContent" />
+        <result column="STUDY_REPLY_DATE" property="replyCreateDate" />
+        <result column="STUDY_REPLY_DELETE_STATUS" property="replyDeleteStatus" />
+        <result column="MEMBER_NO" property="memberNo" />
+        <result column="STUDY_NO" property="studyNo" />
+        <result column="MEMBER_NICK" property="writerNickName" />
+    </resultMap>
+    
+    <select id="selectListCount" resultType="_int" parameterType="map">
+        SELECT COUNT(*) 
+          FROM STUDY_BBS B
+          LEFT JOIN MEMBER M ON (B.MEMBER_NO = M.MEMBER_NO)
+         WHERE B.STUDY_DELETE_STATUS = 'N'
+        
+        <if test="studyCategory != null and studyCategory != ''">
+        	AND B.STUDY_CATEGORY = #{studyCategory}
+        </if>
+        
+        <if test="searchType != null and searchType != '' and searchKeyword != null and searchKeyword != ''">
+        	<choose>
+        		<when test="searchType == 'title'">
+        			AND B.STUDY_TITLE LIKE '%' || #{searchKeyword} || '%'
+        		</when>
+        		<when test="searchType == 'content'">
+        			AND B.STUDY_CONTENT LIKE '%' || #{searchKeyword} || '%'
+        		</when>
+        		<when test="searchType == 'writer'">
+        			<!-- JOIN 한 M 테이블의 닉네임으로 검색 -->
+        			AND M.MEMBER_NICK LIKE '%' || #{searchKeyword} || '%'
+        		</when>
+        	</choose>
+        </if>
+    </select>
+    
+    <select id="selectStudyList" parameterType="map" resultMap="studyResultMap">
+	    	SELECT *
+			  FROM (
+				    SELECT ROWNUM RNUM, A.*
+				      FROM (
+				            SELECT T1.STUDY_NO, 
+				                   STUDY_TITLE, 
+				                   STUDY_CONTENT, 
+				                   STUDY_VIEW, 
+				                   TO_CHAR(STUDY_CREATE_DATE, 'YYYY-MM-DD') STUDY_CREATE_DATE, 
+				                   STUDY_DELETE_STATUS, 
+				                   T1.MEMBER_NO, 
+				                   STUDY_CATEGORY,
+				                   T2.MEMBER_NICK,
+				                   (SELECT COUNT(*) 
+				                      FROM STUDY_REPLY 
+				                     WHERE STUDY_NO = T1.STUDY_NO 
+				                       AND STUDY_REPLY_DELETE_STATUS = 'N') AS REPLY_COUNT
+				              FROM STUDY_BBS T1
+				              JOIN MEMBER T2 ON (T1.MEMBER_NO = T2.MEMBER_NO)
+				             WHERE STUDY_DELETE_STATUS = 'N'
+	    	                   <if test="studyCategory != null and studyCategory != ''">
+	        	               	 AND STUDY_CATEGORY = #{studyCategory}
+	        	               </if>
+	        	               <if test="searchType != null and searchKeyword != null">
+	        	               	 <choose>
+	        	               	 	<when test="searchType == 'title'">
+	        	               	 	 AND STUDY_TITLE LIKE '%' || #{searchKeyword} || '%'
+	        	               	 	</when>
+	        	               	 	<when test="searchType == 'content'">
+	        	               	 	 AND STUDY_CONTENT LIKE '%' || #{searchKeyword} || '%'
+	        	               	 	</when>
+	        	               	 	<when test="searchType == 'writer'">
+	        	               	 	 AND T1.MEMBER_NO IN (SELECT MEMBER_NO FROM MEMBER WHERE MEMBER_NICK LIKE '%' || #{searchKeyword} || '%')
+	        	               	 	</when>
+	        	               	 </choose>
+	        	               </if>
+				             ORDER BY STUDY_NO DESC
+				           ) A
+			       )
+			 WHERE RNUM BETWEEN #{startRow} AND #{endRow}
+    </select>
+    
+    <select id="selectStudyBbs" parameterType="_int" resultMap="studyResultMap">
+	    	SELECT T1.STUDY_NO, 
+	               STUDY_TITLE, 
+	               STUDY_CONTENT, 
+	               STUDY_VIEW, 
+	               TO_CHAR(STUDY_CREATE_DATE, 'YYYY-MM-DD') STUDY_CREATE_DATE, 
+	               STUDY_DELETE_STATUS, 
+	               T1.MEMBER_NO, 
+	               STUDY_CATEGORY,
+	               T2.MEMBER_NICK
+	          FROM STUDY_BBS T1
+	          JOIN MEMBER T2 ON (T1.MEMBER_NO = T2.MEMBER_NO)
+	    	 WHERE STUDY_NO = #{studyNo}
+	    	   AND STUDY_DELETE_STATUS = 'N'
+    </select>
+    
+    <update id="increaseStudyViewCount" parameterType="_int">
+	    	UPDATE STUDY_BBS
+	    	   SET STUDY_VIEW = STUDY_VIEW + 1
+	    	 WHERE STUDY_NO = #{studyNo}
+    </update>
+    
+    <insert id="insertStudyBbs" parameterType="studyBoardBbs">
+	    	<selectKey keyProperty="studyNo" resultType="_int" order="BEFORE">
+	    		SELECT STUDY_SEQ.NEXTVAL FROM DUAL
+	    	</selectKey>
+	    	INSERT INTO STUDY_BBS (STUDY_NO, STUDY_TITLE, STUDY_CONTENT, MEMBER_NO, STUDY_CATEGORY)
+	    	VALUES (#{studyNo}, #{studyTitle}, #{studyContent}, #{memberNo}, #{studyCategory})
+    </insert>
+    
+    <update id="updateStudyBbs" parameterType="studyBoardBbs">
+        UPDATE STUDY_BBS
+           SET STUDY_TITLE = #{studyTitle},
+               STUDY_CONTENT = #{studyContent},
+               STUDY_CATEGORY = #{studyCategory}
+         WHERE STUDY_NO = #{studyNo}
+    </update>
+    
+    <update id="deleteStudyBbs" parameterType="_int">
+	    	UPDATE STUDY_BBS
+	    	   SET STUDY_DELETE_STATUS = 'Y'
+	    	 WHERE STUDY_NO = #{studyNo}
+	    	   AND STUDY_DELETE_STATUS = 'N'
+    </update>
+    
+    <select id="selectReplyList" parameterType="_int" resultMap="replyResultMap">
+    	SELECT STUDY_REPLY_NO, 
+    	       STUDY_REPLY_CONTENT,
+    	       TO_CHAR(STUDY_REPLY_DATE, 'YYYY-MM-DD HH24:MI') STUDY_REPLY_DATE,
+    	       STUDY_REPLY_DELETE_STATUS,
+    	       T1.MEMBER_NO,
+    	       STUDY_NO,
+    	       T2.MEMBER_NICK
+    	  FROM STUDY_REPLY T1
+    	  JOIN MEMBER T2 ON (T1.MEMBER_NO = T2.MEMBER_NO)
+    	 WHERE STUDY_NO = #{studyNo}
+    	   AND STUDY_REPLY_DELETE_STATUS = 'N'
+         ORDER BY STUDY_REPLY_DATE ASC
+    </select>
+
+    <insert id="insertReply" parameterType="studyBoardReply">
+	    	INSERT INTO STUDY_REPLY (STUDY_REPLY_NO,
+	    							STUDY_REPLY_CONTENT,
+	    							MEMBER_NO,
+	    							STUDY_NO)
+	    					VALUES (STUDY_REPLY_SEQ.NEXTVAL,
+	    	        					#{replyContent},
+	    	        					#{memberNo},
+	    	        					#{studyNo})
+    </insert>
+    
+    <update id="updateReply" parameterType="map">
+	    	UPDATE STUDY_REPLY
+	    	   SET STUDY_REPLY_CONTENT = #{replyContent}
+	    	 WHERE STUDY_REPLY_NO = #{replyNo}
+	    	   AND MEMBER_NO = #{memberNo}
+	    	   AND STUDY_REPLY_DELETE_STATUS = 'N'
+    </update>
+    
+    <update id="deleteReply" parameterType="_int">
+	    	UPDATE STUDY_REPLY
+	    	   SET STUDY_REPLY_DELETE_STATUS = 'Y'
+	    	 WHERE STUDY_REPLY_NO = #{replyNo}
+    </update>
+    
+    <!-- 해당 게시글의 모든 댓글 삭제 -->
+	<update id="deleteReplyByStudyNo" parameterType="_int">
+	    UPDATE STUDY_REPLY
+	    SET STUDY_REPLY_DELETE_STATUS = 'Y'
+	    WHERE STUDY_NO = #{value}
+	</update>
+</mapper>

@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="replyMapper">
+
+    <!-- Reply VO에 맞춰 resultMap 정의 -->
+    <!-- Reply VO에 boardType, boardTitle, memberNick 필드가 포함되어 있다고 가정하고 맵핑합니다. -->
+    <resultMap type="com.itgoupgo.community.reply.model.vo.Reply" id="replyResultMap">
+        <id property="replyNo" column="REPLY_NO"/>
+        <result property="replyContent" column="REPLY_CONTENT"/>
+        <result property="replyDate" column="REPLY_DATE"/>
+        <result property="replyDeleteStatus" column="REPLY_DELETE_STATUS"/>
+        <result property="memberNo" column="MEMBER_NO"/>
+        <result property="boardNo" column="BOARD_NO"/>
+        <result property="memberNick" column="MEMBER_NICK"/> <!-- ✅ memberNick 맵핑 유지 -->
+        <!-- Admin 댓글 통합 조회를 위해 필요한 추가 필드 맵핑 -->
+        <result property="boardType" column="BOARD_TYPE"/>
+        <result property="boardTitle" column="BOARD_TITLE"/>
+    </resultMap>
+
+	<select id="selectListCount" parameterType="string" resultType="_int">
+	    <choose>
+	        <when test="boardType == 'free'">
+	            SELECT COUNT(*) FROM FREE_REPLY WHERE FREE_REPLY_DELETE_STATUS = 'N'
+	        </when>
+	        <when test="boardType == 'info'">
+	            SELECT COUNT(*) FROM INFO_REPLY WHERE INFO_REPLY_DELETE_STATUS = 'N'
+	        </when>
+	        <when test="boardType == 'knowledge'">
+	            SELECT COUNT(*) FROM KNOWLEDGE_REPLY WHERE KNOWLEDGE_REPLY_DELETE_STATUS = 'N'
+	        </when>
+	        <when test="boardType == 'study'">
+	            SELECT COUNT(*) FROM STUDY_REPLY WHERE STUDY_REPLY_DELETE_STATUS = 'N'
+	        </when>
+	        <otherwise>
+	            SELECT 0 FROM DUAL 
+	        </otherwise>
+	    </choose>
+	</select>
+
+    <!--
+        ** [수정 완료] selectAllReplyList **
+        각 댓글 테이블과 MEMBER 테이블을 LEFT JOIN 하여 작성자 닉네임(M.MEMBER_NICK)을 조회하도록 수정했습니다.
+    -->
+    <select id="selectAllReplyList" resultMap="replyResultMap">
+        SELECT ALL_REPLIES.*
+        FROM (
+            -- 1. FREE_REPLY (자유게시판 댓글)
+            SELECT
+                R.FREE_REPLY_NO AS REPLY_NO,
+                R.FREE_REPLY_CONTENT AS REPLY_CONTENT,
+                R.FREE_REPLY_DATE AS REPLY_DATE,
+                R.FREE_REPLY_DELETE_STATUS AS REPLY_DELETE_STATUS,
+                R.MEMBER_NO,
+                R.FREE_NO AS BOARD_NO,
+                'free' AS BOARD_TYPE,
+                B.FREE_TITLE AS BOARD_TITLE,
+                M.MEMBER_NICK  <!-- ✅ MEMBER_NICK 추가 -->
+            FROM FREE_REPLY R
+            LEFT JOIN FREE_BBS B ON R.FREE_NO = B.FREE_NO
+            LEFT JOIN MEMBER M ON R.MEMBER_NO = M.MEMBER_NO  <!-- ✅ MEMBER 조인 추가 -->
+
+            UNION ALL
+
+            -- 2. INFO_REPLY (정보게시판 댓글)
+            SELECT
+                R.INFO_REPLY_NO AS REPLY_NO,
+                R.INFO_REPLY_CONTENT AS REPLY_CONTENT,
+                R.INFO_REPLY_DATE AS REPLY_DATE,
+                R.INFO_REPLY_DELETE_STATUS AS REPLY_DELETE_STATUS,
+                R.MEMBER_NO,
+                R.INFO_NO AS BOARD_NO,
+                'info' AS BOARD_TYPE,
+                B.INFO_TITLE AS BOARD_TITLE,
+                M.MEMBER_NICK  <!-- ✅ MEMBER_NICK 추가 -->
+            FROM INFO_REPLY R
+            LEFT JOIN INFO_BBS B ON R.INFO_NO = B.INFO_NO
+            LEFT JOIN MEMBER M ON R.MEMBER_NO = M.MEMBER_NO  <!-- ✅ MEMBER 조인 추가 -->
+
+            UNION ALL
+
+            -- 3. KNOWLEDGE_REPLY (지식in 댓글)
+            SELECT
+                R.KNOWLEDGE_REPLY_NO AS REPLY_NO,
+                R.KNOWLEDGE_REPLY_CONTENT AS REPLY_CONTENT,
+                R.KNOWLEDGE_REPLY_DATE AS REPLY_DATE,
+                R.KNOWLEDGE_REPLY_DELETE_STATUS AS REPLY_DELETE_STATUS,
+                R.MEMBER_NO,
+                R.KNOWLEDGE_NO AS BOARD_NO,
+                'knowledge' AS BOARD_TYPE,
+                B.KNOWLEDGE_TITLE AS BOARD_TITLE,
+                M.MEMBER_NICK  <!-- ✅ MEMBER_NICK 추가 -->
+            FROM KNOWLEDGE_REPLY R
+            LEFT JOIN KNOWLEDGE_BBS B ON R.KNOWLEDGE_NO = B.KNOWLEDGE_NO
+            LEFT JOIN MEMBER M ON R.MEMBER_NO = M.MEMBER_NO  <!-- ✅ MEMBER 조인 추가 -->
+
+            UNION ALL
+
+            -- 4. STUDY_REPLY (스터디 댓글)
+            SELECT
+                R.STUDY_REPLY_NO AS REPLY_NO,
+                R.STUDY_REPLY_CONTENT AS REPLY_CONTENT,
+                R.STUDY_REPLY_DATE AS REPLY_DATE,
+                R.STUDY_REPLY_DELETE_STATUS AS REPLY_DELETE_STATUS,
+                R.MEMBER_NO,
+                R.STUDY_NO AS BOARD_NO,
+                'study' AS BOARD_TYPE,
+                B.STUDY_TITLE AS BOARD_TITLE,
+                M.MEMBER_NICK  <!-- ✅ MEMBER_NICK 추가 -->
+            FROM STUDY_REPLY R
+            LEFT JOIN STUDY_BBS B ON R.STUDY_NO = B.STUDY_NO
+            LEFT JOIN MEMBER M ON R.MEMBER_NO = M.MEMBER_NO  <!-- ✅ MEMBER 조인 추가 -->
+        ) ALL_REPLIES
+        ORDER BY REPLY_DATE DESC
+    </select>
+
+    <!-- 페이징을 위한 전체 댓글 수 조회 쿼리 (통합) -->
+    <select id="selectTotalListCount" resultType="_int">
+        SELECT COUNT(*) FROM (
+            SELECT FREE_REPLY_NO FROM FREE_REPLY
+            UNION ALL
+            SELECT INFO_REPLY_NO FROM INFO_REPLY
+            UNION ALL
+            SELECT KNOWLEDGE_REPLY_NO FROM KNOWLEDGE_REPLY
+            UNION ALL
+            SELECT STUDY_REPLY_NO FROM STUDY_REPLY
+        )
+    </select>
+    
+    <select id="selectReplyList" parameterType="string" resultMap="replyResultMap">
+        
+        <if test="_parameter == null or (_parameter != 'free' and _parameter != 'info' and _parameter != 'knowledge' and _parameter != 'study')">
+            SELECT NULL AS REPLY_NO, NULL AS REPLY_CONTENT FROM DUAL WHERE 1=0
+        </if>
+        
+        <if test="_parameter != null and (_parameter == 'free' or _parameter == 'info' or _parameter == 'knowledge' or _parameter == 'study')">
+            SELECT
+                <choose>
+                    <when test="_parameter == 'free'">
+                        R.FREE_REPLY_NO AS REPLY_NO, R.FREE_REPLY_CONTENT AS REPLY_CONTENT, R.FREE_REPLY_DATE AS REPLY_DATE, R.FREE_REPLY_DELETE_STATUS AS REPLY_DELETE_STATUS, R.MEMBER_NO, R.FREE_NO AS BOARD_NO, 'free' AS BOARD_TYPE, (SELECT FREE_TITLE FROM FREE_BBS WHERE FREE_NO = R.FREE_NO) AS BOARD_TITLE, (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = R.MEMBER_NO) AS MEMBER_NICK
+                    </when>
+                    <when test="_parameter == 'info'">
+                        R.INFO_REPLY_NO AS REPLY_NO, R.INFO_REPLY_CONTENT AS REPLY_CONTENT, R.INFO_REPLY_DATE AS REPLY_DATE, R.INFO_REPLY_DELETE_STATUS AS REPLY_DELETE_STATUS, R.MEMBER_NO, R.INFO_NO AS BOARD_NO, 'info' AS BOARD_TYPE, (SELECT INFO_TITLE FROM INFO_BBS WHERE INFO_NO = R.INFO_NO) AS BOARD_TITLE, (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = R.MEMBER_NO) AS MEMBER_NICK
+                    </when>
+                    <when test="_parameter == 'knowledge'">
+                        R.KNOWLEDGE_REPLY_NO AS REPLY_NO, R.KNOWLEDGE_REPLY_CONTENT AS REPLY_CONTENT, R.KNOWLEDGE_REPLY_DATE AS REPLY_DATE, R.KNOWLEDGE_REPLY_DELETE_STATUS AS REPLY_DELETE_STATUS, R.MEMBER_NO, R.KNOWLEDGE_NO AS BOARD_NO, 'knowledge' AS BOARD_TYPE, (SELECT KNOWLEDGE_TITLE FROM KNOWLEDGE_BBS WHERE KNOWLEDGE_NO = R.KNOWLEDGE_NO) AS BOARD_TITLE, (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = R.MEMBER_NO) AS MEMBER_NICK
+                    </when>
+                    <when test="_parameter == 'study'">
+                        R.STUDY_REPLY_NO AS REPLY_NO, R.STUDY_REPLY_CONTENT AS REPLY_CONTENT, R.STUDY_REPLY_DATE AS REPLY_DATE, R.STUDY_REPLY_DELETE_STATUS AS REPLY_DELETE_STATUS, R.MEMBER_NO, R.STUDY_NO AS BOARD_NO, 'study' AS BOARD_TYPE, (SELECT STUDY_TITLE FROM STUDY_BBS WHERE STUDY_NO = R.STUDY_NO) AS BOARD_TITLE, (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = R.MEMBER_NO) AS MEMBER_NICK
+                    </when>
+                </choose>
+            FROM
+                <choose>
+                    <when test="_parameter == 'free'">FREE_REPLY R</when>
+                    <when test="_parameter == 'info'">INFO_REPLY R</when>
+                    <when test="_parameter == 'knowledge'">KNOWLEDGE_REPLY R</when>
+                    <when test="_parameter == 'study'">STUDY_REPLY R</when>
+                </choose>
+            ORDER BY
+                <choose>
+                    <when test="_parameter == 'free'">R.FREE_REPLY_DATE</when>
+                    <when test="_parameter == 'info'">R.INFO_REPLY_DATE</when>
+                    <when test="_parameter == 'knowledge'">R.KNOWLEDGE_REPLY_DATE</when>
+                    <when test="_parameter == 'study'">R.STUDY_REPLY_DATE</when>
+                </choose> DESC
+        </if>
+    </select>
+    
+    <!-- 댓글 삭제 -->
+    <update id="deleteReply" parameterType="map">
+        UPDATE
+        <choose>
+            <when test="boardType == 'free'">FREE_REPLY</when>
+            <when test="boardType == 'info'">INFO_REPLY</when>
+            <when test="boardType == 'knowledge'">KNOWLEDGE_REPLY</when>
+            <when test="boardType == 'study'">STUDY_REPLY</when>
+            <otherwise>
+                NON_EXISTENT_TABLE
+            </otherwise>
+        </choose>
+        SET
+            <choose>
+                <when test="boardType == 'free'">FREE_REPLY_DELETE_STATUS = 'Y'</when>
+                <when test="boardType == 'info'">INFO_REPLY_DELETE_STATUS = 'Y'</when>
+                <when test="boardType == 'knowledge'">KNOWLEDGE_REPLY_DELETE_STATUS = 'Y'</when>
+                <when test="boardType == 'study'">STUDY_REPLY_DELETE_STATUS = 'Y'</when>
+            </choose>
+        WHERE
+            <choose>
+                <when test="boardType == 'free'">FREE_REPLY_NO = #{replyNo}</when>
+                <when test="boardType == 'info'">INFO_REPLY_NO = #{replyNo}</when>
+                <when test="boardType == 'knowledge'">KNOWLEDGE_REPLY_NO = #{replyNo}</when>
+                <when test="boardType == 'study'">STUDY_REPLY_NO = #{replyNo}</when>
+            </choose>            
+    </update>
+
+
+    <update id="batchDeleteReply" parameterType="map">
+	    <choose>
+	        <when test="boardType == 'free'">
+	            UPDATE FREE_REPLY
+	            SET FREE_REPLY_DELETE_STATUS = 'Y'
+	            WHERE FREE_REPLY_NO IN
+	            <foreach collection="replyNoList" item="replyNo" open="(" separator="," close=")">
+	                #{replyNo}
+	            </foreach>
+	        </when>
+	        <when test="boardType == 'info'">
+	            UPDATE INFO_REPLY
+	            SET INFO_REPLY_DELETE_STATUS = 'Y'
+	            WHERE INFO_REPLY_NO IN
+	            <foreach collection="replyNoList" item="replyNo" open="(" separator="," close=")">
+	                #{replyNo}
+	            </foreach>
+	        </when>
+	        <when test="boardType == 'knowledge'">
+	            UPDATE KNOWLEDGE_REPLY
+	            SET KNOWLEDGE_REPLY_DELETE_STATUS = 'Y'
+	            WHERE KNOWLEDGE_REPLY_NO IN
+	            <foreach collection="replyNoList" item="replyNo" open="(" separator="," close=")">
+	                #{replyNo}
+	            </foreach>
+	        </when>
+	        <when test="boardType == 'study'">
+	            UPDATE STUDY_REPLY
+	            SET STUDY_REPLY_DELETE_STATUS = 'Y'
+	            WHERE STUDY_REPLY_NO IN
+	            <foreach collection="replyNoList" item="replyNo" open="(" separator="," close=")">
+	                #{replyNo}
+	            </foreach>
+	        </when>
+	        </choose>
+	</update>
+
+	
+
+</mapper>

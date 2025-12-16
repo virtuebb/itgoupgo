@@ -1,0 +1,455 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="myPageMapper">
+
+	<!-- 각 테이블의 컬럼값들에 동일한 별칭 부여해서 MyAllPost객체와 매핑 예정 -->
+	<resultMap id="myAllPostResultMap" type="MyAllPost">
+	    <result column="POST_NO" property="postNo"/>
+	    <result column="POST_TITLE" property="postTitle"/>
+	    <result column="POST_CONTENT" property="postContent"/>
+	    <result column="POST_CREATE_DATE" property="postCreateDate"/>
+	    <result column="POST_VIEW" property="postView"/>
+	    <result column="POST_DELETE_STATUS" property="postDeleteStatus"/>
+	    <result column="BOARD_TYPE" property="boardType"/>
+	    <result column="MEMBER_ID" property="memberId"/>
+	    <result column="MEMBER_NO" property="memberNo"/>
+	    <result column="MEMBER_NICK" property="memberNick"/>
+	    <result column="WRITER" property="writer"/>
+	    <result column="REPLY_COUNT" property="replyCount"/>
+	</resultMap>
+
+	<!-- 내 글 조회 + 검색기능  -->
+	<select id="selectMyAllPost" resultMap="myAllPostResultMap">
+	    SELECT
+	        POST_NO,
+	        POST_TITLE,
+	        POST_CONTENT,
+	        POST_CREATE_DATE,
+	        POST_VIEW,
+	        POST_DELETE_STATUS,
+	        MEMBER_NO,
+	        MEMBER_NICK,
+	        MEMBER_ID,
+	        BOARD_TYPE,
+	        REPLY_COUNT
+	    FROM (
+	        SELECT 
+	            FREE_NO AS POST_NO,
+	            FREE_TITLE AS POST_TITLE,
+	            FREE_CONTENT AS POST_CONTENT,
+	            FREE_CREATE_DATE AS POST_CREATE_DATE,
+	            FREE_VIEW AS POST_VIEW,
+	            FREE_DELETE_STATUS AS POST_DELETE_STATUS,
+	            M.MEMBER_NO AS MEMBER_NO,
+	       		M.MEMBER_NICK AS MEMBER_NICK,
+	            M.MEMBER_ID AS MEMBER_ID,
+	            '자유' AS BOARD_TYPE,
+	            (
+                SELECT COUNT(*) 
+                FROM FREE_REPLY FR 
+                WHERE FR.FREE_NO = FB.FREE_NO 
+                AND FR.FREE_REPLY_DELETE_STATUS = 'N' 
+            ) AS REPLY_COUNT
+	        FROM FREE_BBS FB
+	        JOIN MEMBER M ON FB.MEMBER_NO = M.MEMBER_NO
+	        WHERE FB.FREE_DELETE_STATUS = 'N'
+	        <if test="searchType.equals('title')">
+	            AND FREE_TITLE LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('content')">
+	            AND FREE_CONTENT LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('both')">
+	            AND (FREE_TITLE LIKE #{keyword} OR FREE_CONTENT LIKE #{keyword})
+	        </if>
+	
+	        UNION ALL
+	
+	        SELECT 
+	            INFO_NO AS POST_NO,
+	            INFO_TITLE AS POST_TITLE,
+	            INFO_CONTENT AS POST_CONTENT,
+	            INFO_CREATE_DATE AS POST_CREATE_DATE,
+	            INFO_VIEW AS POST_VIEW,
+	            INFO_DELETE_STATUS AS POST_DELETE_STATUS,
+	            M.MEMBER_NO AS MEMBER_NO,
+	       		M.MEMBER_NICK AS MEMBER_NICK,
+	            MEMBER_ID AS MEMBER_ID,
+	            '정보나눔' AS BOARD_TYPE,
+	            (
+                SELECT COUNT(*) 
+                FROM INFO_REPLY IR 
+                WHERE IR.INFO_NO = IB.INFO_NO 
+                AND IR.INFO_REPLY_DELETE_STATUS = 'N' 
+            ) AS REPLY_COUNT
+            FROM INFO_BBS IB
+	        JOIN MEMBER M ON IB.MEMBER_NO = M.MEMBER_NO
+	        WHERE IB.INFO_DELETE_STATUS = 'N'
+	        <if test="searchType.equals('title')">
+	            AND INFO_TITLE LIKE #{keyword}
+	        </if>    
+	        <if test="searchType.equals('content')">
+	            AND INFO_CONTENT LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('both')">
+	            AND (INFO_TITLE LIKE #{keyword} OR INFO_CONTENT LIKE #{keyword})
+	        </if>
+	
+	        UNION ALL
+	
+	        SELECT 
+	            KNOWLEDGE_NO AS POST_NO,
+	            KNOWLEDGE_TITLE AS POST_TITLE,
+	            KNOWLEDGE_CONTENT AS POST_CONTENT,
+	            KNOWLEDGE_CREATE_DATE AS POST_CREATE_DATE,
+	            KNOWLEDGE_VIEW AS POST_VIEW,
+	            KNOWLEDGE_DELETE_STATUS AS POST_DELETE_STATUS,
+	          	M.MEMBER_NO AS MEMBER_NO,
+	       		M.MEMBER_NICK AS MEMBER_NICK,
+	            MEMBER_ID AS MEMBER_ID,
+	            '지식인' AS BOARD_TYPE,
+	            (
+                SELECT COUNT(*) 
+                FROM KNOWLEDGE_REPLY KR 
+                WHERE KR.KNOWLEDGE_NO = KB.KNOWLEDGE_NO
+                AND KR.KNOWLEDGE_REPLY_DELETE_STATUS = 'N' 
+            ) AS REPLY_COUNT
+	        FROM KNOWLEDGE_BBS KB
+	        JOIN MEMBER M ON KB.MEMBER_NO = M.MEMBER_NO
+	        WHERE KNOWLEDGE_DELETE_STATUS = 'N'
+	        <if test="searchType.equals('title')">
+	            AND KNOWLEDGE_TITLE LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('content')">
+	            AND KNOWLEDGE_CONTENT LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('both')">
+	            AND (KNOWLEDGE_TITLE LIKE #{keyword} OR KNOWLEDGE_CONTENT LIKE #{keyword})
+	        </if>
+	
+	        UNION ALL
+	
+	        SELECT 
+	            STUDY_NO AS POST_NO,
+	            STUDY_TITLE AS POST_TITLE,
+	            STUDY_CONTENT AS POST_CONTENT,
+	            STUDY_CREATE_DATE AS POST_CREATE_DATE,
+	            STUDY_VIEW AS POST_VIEW,
+	            STUDY_DELETE_STATUS AS POST_DELETE_STATUS,
+	            M.MEMBER_NO AS MEMBER_NO,
+	       		M.MEMBER_NICK AS MEMBER_NICK,
+	            MEMBER_ID AS MEMBER_ID,
+	            '스터디' AS BOARD_TYPE,
+	            (
+                SELECT COUNT(*) 
+                FROM STUDY_REPLY SR 
+                WHERE SR.STUDY_NO = SB.STUDY_NO
+                AND SR.STUDY_REPLY_DELETE_STATUS = 'N' 
+           		) AS REPLY_COUNT
+	        FROM STUDY_BBS SB
+	        JOIN MEMBER M ON SB.MEMBER_NO = M.MEMBER_NO
+	        WHERE STUDY_DELETE_STATUS = 'N'
+	        <if test="searchType.equals('title')">
+	            AND STUDY_TITLE LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('content')">
+	            AND STUDY_CONTENT LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('both')">
+	            AND (STUDY_TITLE LIKE #{keyword} OR STUDY_CONTENT LIKE #{keyword})
+	        </if>
+	    )
+	    WHERE MEMBER_ID = #{memberId}
+	    ORDER BY 
+	    <choose>
+	        <!-- 최신순 (new) 또는 기본값 -->
+	        <when test="orderBy == 'new' or orderBy == null or orderBy == ''">POST_CREATE_DATE DESC</when>
+	        <!-- 오래된순 (old) -->
+	        <when test="orderBy == 'old'">POST_CREATE_DATE ASC</when>
+	        <!-- 조회순 (count) -->
+	        <when test="orderBy == 'count'">POST_VIEW DESC</when>
+	        <!-- 혹시 모를 상황 대비 -->
+	        <otherwise>POST_CREATE_DATE DESC</otherwise>
+	    </choose>
+	</select>
+
+	<!--  내 글 전체 개수 조회 (페이징용) - 추가 -->
+	<select id="selectMyPostCount" resultType="_int">
+	    SELECT COUNT(*) AS CNT
+	    FROM (
+	        SELECT FREE_NO
+	        FROM FREE_BBS FB
+	        JOIN MEMBER M ON FB.MEMBER_NO = M.MEMBER_NO
+	        WHERE FREE_DELETE_STATUS = 'N'
+	          AND M.MEMBER_ID = #{memberId}
+	        <if test="searchType.equals('title')">
+	            AND FREE_TITLE LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('content')">
+	            AND FREE_CONTENT LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('both')">
+	            AND (FREE_TITLE LIKE #{keyword} OR FREE_CONTENT LIKE #{keyword})
+	        </if>
+	
+	        UNION ALL
+	
+	        SELECT INFO_NO
+	        FROM INFO_BBS IB
+	        JOIN MEMBER M ON IB.MEMBER_NO = M.MEMBER_NO
+	        WHERE INFO_DELETE_STATUS = 'N'
+	          AND M.MEMBER_ID = #{memberId}
+	        <if test="searchType.equals('title')">
+	            AND INFO_TITLE LIKE #{keyword}
+	        </if>    
+	        <if test="searchType.equals('content')">
+	            AND INFO_CONTENT LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('both')">
+	            AND (INFO_TITLE LIKE #{keyword} OR INFO_CONTENT LIKE #{keyword})
+	        </if>
+	
+	        UNION ALL
+	
+	        SELECT KNOWLEDGE_NO
+	        FROM KNOWLEDGE_BBS KB
+	        JOIN MEMBER M ON KB.MEMBER_NO = M.MEMBER_NO
+	        WHERE KNOWLEDGE_DELETE_STATUS = 'N'
+	          AND M.MEMBER_ID = #{memberId}
+	        <if test="searchType.equals('title')">
+	            AND KNOWLEDGE_TITLE LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('content')">
+	            AND KNOWLEDGE_CONTENT LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('both')">
+	            AND (KNOWLEDGE_TITLE LIKE #{keyword} OR KNOWLEDGE_CONTENT LIKE #{keyword})
+	        </if>
+	
+	        UNION ALL
+	
+	        SELECT STUDY_NO
+	        FROM STUDY_BBS SB
+	        JOIN MEMBER M ON SB.MEMBER_NO = M.MEMBER_NO
+	        WHERE STUDY_DELETE_STATUS = 'N'
+	          AND M.MEMBER_ID = #{memberId}
+	        <if test="searchType.equals('title')">
+	            AND STUDY_TITLE LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('content')">
+	            AND STUDY_CONTENT LIKE #{keyword}
+	        </if>
+	        <if test="searchType.equals('both')">
+	            AND (STUDY_TITLE LIKE #{keyword} OR STUDY_CONTENT LIKE #{keyword})
+	        </if>
+	    )
+	</select>
+
+	<!--  내 게시글 삭제 기능  -->
+	<!-- 자유 게시판 -->
+	<update id="updateFreePostDeleteStatus" parameterType="MyAllPost">
+	    UPDATE FREE_BBS
+	    SET FREE_DELETE_STATUS = 'Y'
+	    WHERE FREE_NO = #{postNo}
+	      AND MEMBER_NO = #{memberNo}
+	</update>
+
+	<!-- 정보 게시판 -->
+	<update id="updateInfoPostDeleteStatus" parameterType="MyAllPost">
+	    UPDATE INFO_BBS
+	    SET INFO_DELETE_STATUS = 'Y'
+	    WHERE INFO_NO = #{postNo}
+	      AND MEMBER_NO = #{memberNo}
+	</update>
+
+	<!-- 지식 게시판 -->
+	<update id="updateKnowledgePostDeleteStatus" parameterType="MyAllPost">
+	    UPDATE KNOWLEDGE_BBS
+	    SET KNOWLEDGE_DELETE_STATUS = 'Y'
+	    WHERE KNOWLEDGE_NO = #{postNo}
+	      AND MEMBER_NO = #{memberNo}
+	</update>
+
+	<!-- 스터디 게시판 -->
+	<update id="updateStudyPostDeleteStatus" parameterType="MyAllPost">
+	    UPDATE STUDY_BBS
+	    SET STUDY_DELETE_STATUS = 'Y'
+	    WHERE STUDY_NO = #{postNo}
+	      AND MEMBER_NO = #{memberNo}
+	</update>
+	
+	<!-- 자유게시판: 해당 게시글의 모든 댓글 삭제 -->
+	<update id="deleteAllFreeRepliesByPost">
+	    UPDATE FREE_REPLY
+	    SET FREE_REPLY_DELETE_STATUS = 'Y'
+	    WHERE FREE_NO = #{postNo}
+	</update>
+	
+	<!-- 정보나눔 게시판 -->
+	<update id="deleteAllInfoRepliesByPost">
+	    UPDATE INFO_REPLY
+	    SET INFO_REPLY_DELETE_STATUS = 'Y'
+	    WHERE INFO_NO = #{postNo}
+	</update>
+	
+	<!-- 지식인 게시판 -->
+	<update id="deleteAllKnowledgeRepliesByPost">
+	    UPDATE KNOWLEDGE_REPLY
+	    SET KNOWLEDGE_REPLY_DELETE_STATUS = 'Y'
+	    WHERE KNOWLEDGE_NO = #{postNo}
+	</update>
+	
+	<!-- 스터디 게시판 -->
+	<update id="deleteAllStudyRepliesByPost">
+	    UPDATE STUDY_REPLY
+	    SET STUDY_REPLY_DELETE_STATUS = 'Y'
+	    WHERE STUDY_NO = #{postNo}
+	</update>
+		
+
+	<!-- 내 북마크 전체 개수 조회 (페이징용) -->
+	<select id="selectBookmarkCount" resultType="_int">
+	    SELECT COUNT(*) AS CNT
+	    FROM (
+	        SELECT ib.INFO_NO
+	        FROM INFO_BOOKMARK ib
+	        JOIN INFO_BBS b ON ib.INFO_NO = b.INFO_NO
+	        WHERE b.INFO_DELETE_STATUS = 'N'
+	          AND ib.MEMBER_NO = #{memberNo}
+	
+	        UNION ALL
+	
+	        SELECT ib.IT_NO
+	        FROM IT_BOOKMARK ib
+	        JOIN IT_BBS b ON ib.IT_NO = b.IT_NO
+	        WHERE b.IT_DELETE_STATUS = 'N'
+	          AND ib.MEMBER_NO = #{memberNo}
+	    )
+	</select>
+	
+	<!-- 내 북마크 조회용 쿼리문 (페이징 적용) -->
+	<select id="selectBookmark" resultMap="myAllPostResultMap">
+	    SELECT WRITER
+	         , POST_TITLE
+	         , BOARD_TYPE
+	         , POST_CREATE_DATE
+	         , POST_NO
+	     FROM (
+	           SELECT
+	                 m.MEMBER_ID AS WRITER
+	               , b.INFO_TITLE AS POST_TITLE
+	               , '정보나눔' AS BOARD_TYPE
+	               , b.INFO_CREATE_DATE AS POST_CREATE_DATE
+	               , TO_CHAR(ib.INFO_NO) AS POST_NO
+	            FROM INFO_BOOKMARK ib
+	            JOIN INFO_BBS b ON ib.INFO_NO = b.INFO_NO
+	            JOIN MEMBER m ON m.MEMBER_NO = ib.MEMBER_NO
+	            WHERE b.INFO_CREATE_DATE IS NOT NULL
+	              AND b.INFO_DELETE_STATUS = 'N'
+	              AND ib.MEMBER_NO = #{memberNo}
+	
+	            UNION ALL
+	
+	             SELECT
+	                 b.REPORTER AS WRITER
+	               , b.IT_TITLE AS POST_TITLE
+	               , 'IT 뉴스' AS BOARD_TYPE
+	               , b.IT_CREATE_DATE AS POST_CREATE_DATE
+	               , TO_CHAR(ib.IT_NO) AS POST_NO
+	            FROM IT_BOOKMARK ib
+	            JOIN IT_BBS b ON ib.IT_NO = b.IT_NO
+	            JOIN MEMBER m ON m.MEMBER_NO = ib.MEMBER_NO
+	            WHERE b.IT_CREATE_DATE IS NOT NULL
+	              AND b.IT_DELETE_STATUS = 'N'
+	              AND ib.MEMBER_NO = #{memberNo}
+	         ) combined_results
+	     ORDER BY POST_CREATE_DATE DESC
+	</select>
+	
+	<!-- 북마크 삭제 -->
+	<delete id="deleteInfoBookmark">
+	    DELETE FROM INFO_BOOKMARK
+	    WHERE MEMBER_NO = #{memberNo}
+	      AND INFO_NO = #{postNo}
+	</delete>
+	
+	<delete id="deleteItBookmark">
+	    DELETE FROM IT_BOOKMARK
+	    WHERE MEMBER_NO = #{memberNo}
+	      AND IT_NO = #{postNo}
+	</delete>
+
+	<!-- 내 좋아요 전체 개수 조회 (페이징용) -->
+	<select id="selectLikeCount" resultType="_int">
+	    SELECT COUNT(*) AS CNT
+	    FROM (
+	        SELECT fl.FREE_NO
+	        FROM FREE_LIKE fl
+	        JOIN FREE_BBS fb ON fb.FREE_NO = fl.FREE_NO
+	        WHERE fb.FREE_DELETE_STATUS = 'N'        
+	          AND fl.MEMBER_NO = #{memberNo}
+	        
+	        UNION ALL
+	        
+	        SELECT kl.KNOWLEDGE_NO
+	        FROM KNOWLEDGE_LIKE kl
+	        JOIN KNOWLEDGE_BBS kb ON kb.KNOWLEDGE_NO = kl.KNOWLEDGE_NO
+	        WHERE kb.KNOWLEDGE_DELETE_STATUS = 'N'
+	          AND kl.MEMBER_NO = #{memberNo}
+	    )
+	</select>
+	
+
+	<!-- 내 좋아요 조회용 쿼리문 -->
+	<select id="selectLike" resultMap="myAllPostResultMap">
+		SELECT WRITER
+			 , POST_TITLE
+			 , BOARD_TYPE
+			 , POST_CREATE_DATE
+			 , POST_NO
+		 FROM (
+			   SELECT 
+			         m.MEMBER_ID AS WRITER
+			       , fb.FREE_TITLE AS POST_TITLE
+			       , '자유' AS BOARD_TYPE
+			       , FREE_CREATE_DATE AS POST_CREATE_DATE
+			       , fl.FREE_NO AS POST_NO
+			    FROM FREE_LIKE fl
+			    JOIN FREE_BBS fb ON fb.FREE_NO = fl.FREE_NO
+			    JOIN MEMBER m ON fl.MEMBER_NO = M.MEMBER_NO 
+			    WHERE fb.FREE_CREATE_DATE IS NOT NULL 
+			      AND fb.FREE_DELETE_STATUS = 'N'        
+	              AND fl.MEMBER_NO = #{memberNo}
+				UNION ALL              
+
+				  SELECT 
+				     m.MEMBER_ID AS WRITER
+				   , kb.KNOWLEDGE_TITLE AS POST_TITLE
+				   , '지식인' AS BOARD_TYPE
+				   , KNOWLEDGE_CREATE_DATE AS POST_CREATE_DATE
+				   , kl.KNOWLEDGE_NO AS POST_NO 
+			    FROM KNOWLEDGE_LIKE kl
+			    JOIN KNOWLEDGE_BBS Kb ON Kb.KNOWLEDGE_NO = Kl.KNOWLEDGE_NO
+	            JOIN MEMBER m ON Kl.MEMBER_NO = Kb.MEMBER_NO 
+			    WHERE Kb.KNOWLEDGE_CREATE_DATE IS NOT NULL 
+	              AND Kb.KNOWLEDGE_DELETE_STATUS = 'N'
+	              AND Kl.MEMBER_NO = #{memberNo}
+								    
+			 )	 combined_results 
+		 ORDER BY POST_CREATE_DATE DESC
+	</select>
+
+	<!-- 좋아요 삭제 -->
+	<delete id="deleteFreeLike">
+		DELETE FROM FREE_LIKE
+		WHERE MEMBER_NO = #{memberNo}
+		  AND FREE_NO = #{postNo}
+	</delete>
+
+	<delete id="deleteKnowledgeLike">
+		DELETE FROM KNOWLEDGE_LIKE
+		WHERE MEMBER_NO = #{memberNo}
+		  AND KNOWLEDGE_NO = #{postNo}
+	</delete>
+
+</mapper>

@@ -1,0 +1,171 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="myReplyMapper">
+	<resultMap id="myReplyMap" type="MyComment">
+		<result property="replyNo" column="REPLY_NO"/>
+	    <result property="replyContent" column="REPLY_CONTENT"/>
+        <result property="replyDate" column="REPLY_DATE"/>
+        <result property="memberNo" column="MEMBER_NO"/>
+        <result property="postNo" column="POST_NO"/>
+        <result property="postTitle" column="POST_TITLE"/>
+        <result property="memberId" column="MEMBER_ID"/>
+        <result property="boardType" column="BOARD_TYPE"/>
+	</resultMap>
+	
+	<!-- 내 댓글 조회 -->
+	<select id="selectMyReply" resultMap="myReplyMap">
+		SELECT POST_TITLE,
+			   MEMBER_ID,
+			   REPLY_CONTENT,
+			   REPLY_DATE,
+			   REPLY_NO,
+			   POST_NO,
+			   BOARD_TYPE
+		  FROM (	   
+				SELECT 
+				    b.FREE_TITLE AS POST_TITLE, 
+				    m.MEMBER_ID AS MEMBER_ID, 
+				    r.FREE_REPLY_CONTENT AS REPLY_CONTENT, 
+				    r.FREE_REPLY_DATE AS REPLY_DATE,
+				    r.FREE_REPLY_NO AS REPLY_NO,
+				    r.FREE_NO AS POST_NO,
+				    '자유' AS BOARD_TYPE
+				FROM 
+				    FREE_BBS b
+				JOIN 
+				    FREE_REPLY r ON b.FREE_NO = r.FREE_NO
+				JOIN 
+					MEMBER m ON b.MEMBER_NO = m.MEMBER_NO    
+				WHERE 
+				    r.FREE_REPLY_DELETE_STATUS = 'N' 
+				    AND r.MEMBER_NO = #{memberNo}
+				
+				UNION ALL
+				 
+				SELECT 
+				    b.KNOWLEDGE_TITLE AS POST_TITLE,           
+				    m.MEMBER_ID AS MEMBER_ID,             
+				    r.KNOWLEDGE_REPLY_CONTENT AS REPLY_CONTENT, 
+				    r.KNOWLEDGE_REPLY_DATE AS REPLY_DATE,
+				    r.KNOWLEDGE_REPLY_NO AS REPLY_NO,
+				    r.KNOWLEDGE_NO AS POST_NO,
+				    '지식인' AS BOARD_TYPE
+				FROM 
+				    KNOWLEDGE_BBS b
+				JOIN 
+				    KNOWLEDGE_REPLY r ON b.KNOWLEDGE_NO = r.KNOWLEDGE_NO
+				JOIN 
+					MEMBER m ON b.MEMBER_NO = m.MEMBER_NO
+				WHERE 
+				    r.KNOWLEDGE_REPLY_DELETE_STATUS = 'N'     
+				    AND r.MEMBER_NO = #{memberNo}              
+				    
+				UNION ALL
+				  
+				SELECT 
+				    b.STUDY_TITLE AS POST_TITLE,          
+				    m.MEMBER_ID AS MEMBER_ID,                  
+				    r.STUDY_REPLY_CONTENT AS REPLY_CONTENT,    
+				    r.STUDY_REPLY_DATE AS REPLY_DATE,
+				    r.STUDY_REPLY_NO AS REPLY_NO,
+				    r.STUDY_NO AS POST_NO,
+				    '스터디' AS BOARD_TYPE
+				FROM 
+				    STUDY_BBS b
+				JOIN 
+				    STUDY_REPLY r ON b.STUDY_NO = r.STUDY_NO 
+				JOIN 
+					MEMBER m ON b.MEMBER_NO = m.MEMBER_NO
+				WHERE 
+				    r.STUDY_REPLY_DELETE_STATUS = 'N'        
+				    AND r.MEMBER_NO = #{memberNo}           
+				
+				UNION ALL
+				  
+				SELECT 
+				    b.INFO_TITLE AS POST_TITLE,          
+				    m.MEMBER_ID AS MEMBER_ID,                  
+				    r.INFO_REPLY_CONTENT AS REPLY_CONTENT,    
+				    r.INFO_REPLY_DATE AS REPLY_DATE,
+				    r.INFO_REPLY_NO AS REPLY_NO,
+				    r.INFO_NO AS POST_NO,
+				    '정보나눔' AS BOARD_TYPE
+				FROM 
+				    INFO_BBS b
+				JOIN 
+				    INFO_REPLY r ON b.INFO_NO = r.INFO_NO 
+				JOIN 
+					MEMBER m ON b.MEMBER_NO = m.MEMBER_NO
+				WHERE 
+				    r.INFO_REPLY_DELETE_STATUS = 'N'        
+				    AND r.MEMBER_NO = #{memberNo} 
+				    
+				)  combined_results
+				ORDER BY 
+					<choose>
+			        <!-- 최신순 (new) 또는 기본값 -->
+			        <when test="orderBy == 'new' or orderBy == null or orderBy == ''">REPLY_DATE DESC</when>
+			        <!-- 오래된순 (old) -->
+			        <when test="orderBy == 'old'">REPLY_DATE ASC</when>
+			        <!-- 혹시 모를 상황 대비 -->
+			        <otherwise>REPLY_DATE DESC</otherwise>
+			    </choose>
+	</select>
+	
+	<!-- 내 댓글 전체 개수 조회 (페이징용) - 추가 -->
+	<select id="selectMyReplyCount" resultType="_int">
+		SELECT COUNT(*) AS CNT
+		FROM (	   
+			SELECT FREE_REPLY_NO
+			FROM FREE_BBS b
+			JOIN FREE_REPLY r ON b.FREE_NO = r.FREE_NO
+			WHERE r.FREE_REPLY_DELETE_STATUS = 'N' 
+			  AND r.MEMBER_NO = #{memberNo}
+			
+			UNION ALL
+			
+			SELECT KNOWLEDGE_REPLY_NO
+			FROM KNOWLEDGE_BBS b
+			JOIN KNOWLEDGE_REPLY r ON b.KNOWLEDGE_NO = r.KNOWLEDGE_NO
+			WHERE r.KNOWLEDGE_REPLY_DELETE_STATUS = 'N'     
+			  AND r.MEMBER_NO = #{memberNo}
+			  
+			UNION ALL
+			
+			SELECT STUDY_REPLY_NO
+			FROM STUDY_BBS b
+			JOIN STUDY_REPLY r ON b.STUDY_NO = r.STUDY_NO
+			WHERE r.STUDY_REPLY_DELETE_STATUS = 'N'        
+			  AND r.MEMBER_NO = #{memberNo}
+		)
+	</select>
+	
+	<!-- 댓글 삭제 -->
+	<update id="deleteFreeReply" parameterType="MyComment">
+		UPDATE FREE_REPLY
+		SET FREE_REPLY_DELETE_STATUS = 'Y'
+		WHERE FREE_REPLY_NO = #{replyNo}
+		  AND MEMBER_NO = #{memberNo}
+	</update>
+
+	<update id="deleteKnowledgeReply" parameterType="MyComment">
+		UPDATE KNOWLEDGE_REPLY
+		SET KNOWLEDGE_REPLY_DELETE_STATUS = 'Y'
+		WHERE KNOWLEDGE_REPLY_NO = #{replyNo}
+		  AND MEMBER_NO = #{memberNo}
+	</update>
+
+	<update id="deleteStudyReply" parameterType="MyComment">
+		UPDATE STUDY_REPLY
+		SET STUDY_REPLY_DELETE_STATUS = 'Y'
+		WHERE STUDY_REPLY_NO = #{replyNo}
+		  AND MEMBER_NO = #{memberNo}
+	</update>
+	
+	<update id="deletInfoReply" parameterType="MyComment">
+		UPDATE INFO_REPLY
+		SET INFO_REPLY_DELETE_STATUS = 'Y'
+		WHERE INFO_REPLY_NO = #{replyNo}
+		  AND MEMBER_NO = #{memberNo}
+	</update>
+</mapper>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="knoReplyMapper">  <!-- ✅ namespace 변경! -->
+
+    <resultMap id="replyResultMap" type="com.itgoupgo.community.knowledge.model.vo.Reply">
+        <id column="KNOWLEDGE_REPLY_NO" property="replyNo"/> 
+        <result column="KNOWLEDGE_NO" property="knowledgeNo"/>
+        <result column="MEMBER_NO" property="memberNo"/>
+        <result column="MEMBER_NICK" property="memberNick"/> 
+        <result column="KNOWLEDGE_REPLY_CONTENT" property="replyContent"/> 
+        <result column="REPLY_CREATE_DATE_STR" property="replyCreateDate"/>  <!-- ✅ 필드명 수정 -->
+        <result column="KNOWLEDGE_REPLY_DATE" property="replyDate"/> 
+        <result column="REPLY_COUNT" property="replyCount"/>
+    </resultMap>
+
+    <select id="selectReplyList" parameterType="_int" resultMap="replyResultMap">
+        SELECT
+            (SELECT COUNT(*) 
+             FROM KNOWLEDGE_REPLY
+             WHERE KNOWLEDGE_NO = #{knowledgeNo}  <!-- ✅ 동적 파라미터로 변경 -->
+               AND KNOWLEDGE_REPLY_DELETE_STATUS = 'N') AS REPLY_COUNT,
+            R.KNOWLEDGE_REPLY_NO,
+            R.KNOWLEDGE_NO,
+            R.MEMBER_NO,
+            R.KNOWLEDGE_REPLY_CONTENT,
+            M.MEMBER_NICK,
+            TO_CHAR(R.KNOWLEDGE_REPLY_DATE, 'YYYY.MM.DD HH24:MI') AS REPLY_CREATE_DATE_STR
+        FROM KNOWLEDGE_REPLY R
+        JOIN MEMBER M ON R.MEMBER_NO = M.MEMBER_NO
+        WHERE R.KNOWLEDGE_NO = #{knowledgeNo}
+          AND R.KNOWLEDGE_REPLY_DELETE_STATUS = 'N'
+        ORDER BY R.KNOWLEDGE_REPLY_DATE ASC
+    </select>
+    
+    <insert id="insertReply" parameterType="com.itgoupgo.community.knowledge.model.vo.Reply">
+        INSERT INTO KNOWLEDGE_REPLY ( 
+              KNOWLEDGE_REPLY_NO      
+            , KNOWLEDGE_NO
+            , MEMBER_NO
+            , KNOWLEDGE_REPLY_CONTENT 
+            , KNOWLEDGE_REPLY_DATE    
+            , KNOWLEDGE_REPLY_DELETE_STATUS 
+        ) VALUES (
+              KNOWLEDGE_REPLY_SEQ.NEXTVAL  
+            , #{knowledgeNo}
+            , #{memberNo}
+            , #{replyContent}
+            , SYSDATE         
+            , 'N'              
+        )
+    </insert>
+    
+    <update id="updateReply" parameterType="com.itgoupgo.community.knowledge.model.vo.Reply">
+        UPDATE KNOWLEDGE_REPLY 
+        SET KNOWLEDGE_REPLY_CONTENT = #{replyContent} 
+        WHERE KNOWLEDGE_REPLY_NO = #{replyNo}  
+          AND MEMBER_NO = #{memberNo}  
+          AND KNOWLEDGE_REPLY_DELETE_STATUS = 'N' 
+    </update>
+    
+    <update id="deleteReply" parameterType="com.itgoupgo.community.knowledge.model.vo.Reply">
+        UPDATE KNOWLEDGE_REPLY 
+        SET KNOWLEDGE_REPLY_DELETE_STATUS = 'Y' 
+        WHERE KNOWLEDGE_REPLY_NO = #{replyNo}  
+          AND MEMBER_NO = #{memberNo}  
+    </update>
+
+</mapper>	

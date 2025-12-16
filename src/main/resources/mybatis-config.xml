@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE configuration
+  PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+	
+	<settings>
+		<setting name="jdbcTypeForNull" value="NULL" />
+		<setting name="mapUnderscoreToCamelCase" value="true" />
+		<setting name="callSettersOnNulls" value="true" />
+	</settings>
+	
+	<typeAliases>
+		<typeAlias type="com.itgoupgo.community.member.model.vo.Member" alias="member" />
+		<typeAlias type="com.itgoupgo.community.free.model.vo.FreeBbs" alias="free" />
+		
+		<typeAlias type="com.itgoupgo.community.info.model.vo.InfoBbs" alias="info" />
+		<typeAlias type="com.itgoupgo.community.info.model.vo.InfoBoardBbs" alias="infoBoard" />
+		<typeAlias type="com.itgoupgo.community.info.model.vo.InfoBoardFile" alias="infoBoardFile" />
+		<typeAlias type="com.itgoupgo.community.info.model.vo.InfoBookmark" alias="infoBookmark" />
+		<typeAlias type="com.itgoupgo.community.info.model.vo.InfoBoardReply" alias="infoBoardReply" />
+		
+		<typeAlias type="com.itgoupgo.community.it.model.vo.ItBbs" alias="it" />
+		<typeAlias type="com.itgoupgo.community.it.model.vo.ItBookmark" alias="itBookmark"/>
+		
+		<typeAlias type="com.itgoupgo.community.study.model.vo.StudyBbs" alias="study"/>
+		<typeAlias type="com.itgoupgo.community.study.model.vo.StudyBoardBbs" alias="studyBoardBbs" />
+		<typeAlias type="com.itgoupgo.community.study.model.vo.StudyBoardReply" alias="studyBoardReply" />
+		
+		<typeAlias type="com.itgoupgo.community.knowledge.model.vo.KnowledgeBbs" alias="knowledge"/>
+		<typeAlias type="com.itgoupgo.community.knowledge.model.vo.KnowledgeAttachment" alias="knowledgeAttachment"/>
+		
+		<typeAlias type="com.itgoupgo.community.notice.model.vo.NoticeBbs" alias="notice" />
+		
+		<typeAlias type="com.itgoupgo.community.free.model.vo.FreeBoard" alias="freeBoard"/>
+		<typeAlias type="com.itgoupgo.community.free.model.vo.FreeBoardReply" alias="freeBoardReply"/>
+		<typeAlias type="com.itgoupgo.community.free.model.vo.FreeReply" alias="freeReply"/>
+		<typeAlias type="java.util.HashMap" alias="hashmap"/>				
+		
+		<typeAlias type="com.itgoupgo.community.message.model.vo.Message" alias="message"/>
+		
+		<typeAlias type="com.itgoupgo.community.common.model.vo.PageInfo" alias="pi" />
+		
+		<typeAlias type="com.itgoupgo.community.reply.model.vo.Reply" alias="Reply"/>
+		
+		
+		
+		<typeAlias type="com.itgoupgo.community.common.model.vo.MyAllPost" alias="MyAllPost"/>
+		<typeAlias type="com.itgoupgo.community.common.model.vo.MyComment" alias="MyComment"/>
+		
+		<typeAlias type="com.itgoupgo.community.main.model.vo.RecentPost" alias="RecentPost"/>
+	</typeAliases>
+	
+</configuration>

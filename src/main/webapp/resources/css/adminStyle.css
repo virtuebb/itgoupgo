@@ -1,0 +1,354 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Noto Sans KR", sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh; /* ✅ 화면 전체 높이 확보 */
+  background-color: #f8f9fc;
+}
+
+
+/* -------------------- 1. 헤더 (로고 크기 조정 포함) -------------------- */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  height: 60px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  padding: 0 20px;
+}
+
+header .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  color: #5a5ce8;
+}
+
+header .logo img {
+  width: 150px; 
+  height: auto; 
+  vertical-align: middle;
+}
+
+/* -------------------- 2. 레이아웃 및 사이드바 -------------------- */
+.layout {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* 사이드바 */
+aside.sidebar {
+  width: 240px;
+  background: #fff;
+  border-right: 1px solid #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 20px;
+}
+
+.sidebar ul {
+  list-style: none;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+.sidebar li {
+  width: 100%;
+  text-align: left;
+  position: relative;
+}
+
+.sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 25px;
+  font-size: 15px;
+  color: #333;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+/* 마우스 오버 시 효과 */
+.sidebar a:hover {
+  background-color: #f3f4f6;
+  color: #5a5ce8;
+}
+
+/* 활성화된 항목 스타일 */
+.sidebar a.active {
+  background-color: #eaeaff;
+  color: #5a5ce8;
+  font-weight: 600;
+}
+
+/* -------------------- 3. 메인 콘텐츠 및 푸터 -------------------- */
+main {
+  flex: 1;
+  padding: 30px;
+  overflow-y: auto;
+}
+
+main h1 {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 15px;
+}
+
+/* 푸터 */
+footer {
+  height: 50px;
+  background-color: #ffffff;
+  border-top: 1px solid #e0e0e0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #888;
+  font-size: 14px;
+}
+
+
+/* -------------------- 4. 테이블 및 버튼 스타일 -------------------- */
+table {
+    width: 100%;
+    border-collapse: collapse; 
+    background: white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1); 
+}
+
+table th {
+    background-color: #f4f6f9;
+    color: #555;
+    font-weight: 600;
+    padding: 12px 10px;
+    border: 1px solid #e0e0e0;
+    text-align: center;
+    font-size: 14px;
+}
+
+table td {
+    padding: 10px;
+    border: 1px solid #e0e0e0;
+    text-align: center;
+    font-size: 14px;
+    color: #444;
+}
+
+table tbody tr:nth-child(even) {
+    background-color: #fcfdff;
+}
+table tbody tr:hover {
+    background-color: #f0f7ff;
+}
+
+table td a {
+    color: #5a5ce8;
+    text-decoration: none;
+}
+table td a:hover {
+    text-decoration: underline;
+}
+
+.btn {
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    border: none;
+    transition: background-color 0.2s;
+}
+
+.btn-danger {
+    background-color: #dc3545;
+    color: white;
+}
+.btn-danger:hover {
+    background-color: #c82333;
+}
+
+/* 페이지네이션 스타일 */
+.pagination-container {
+    margin-top: 20px;
+    text-align: center;
+}
+.pagination-container a, .pagination-container span { 
+    display: inline-block;
+    text-decoration: none;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    margin: 0 3px;
+    color: #5a5ce8;
+}
+.pagination-container .active { 
+    background: #5a5ce8;
+    color: white;
+    border-color: #5a5ce8;
+    font-weight: 600;
+}
+.pagination-container a:hover:not(.active) {
+    background-color: #f3f4f6;
+}
+
+/* -------------------- 5. 드롭다운 서브메뉴 스타일 (개선됨) -------------------- */
+
+.submenu {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+    background-color: #f8f8f8; /* ✅ [수정] 메인 메뉴보다 살짝 어두운 배경으로 구분 */
+    border-top: none; /* 드롭다운 시작 선 제거 */
+    border-bottom: none; /* 드롭다운 끝 선 제거 */
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.05); /* 약간의 내부 그림자 추가 */
+}
+
+/* 메뉴가 열릴 때 */
+.sidebar ul li.menu-open .submenu {
+    max-height: 500px;
+    transition: max-height 0.5s ease-in; 
+}
+
+/* 서브 메뉴 li 항목에 하단 선 추가 */
+.submenu li {
+    /* 각 항목 구분선 제거: 깔끔한 디자인을 위해 제거함 */
+    border-bottom: none; 
+}
+
+/* 서브 메뉴 링크 스타일 */
+.submenu a {
+    padding: 10px 25px 10px 40px; /* ✅ [수정] 들여쓰기를 위해 왼쪽 패딩 증가 */
+    font-size: 14px; /* ✅ [수정] 메인 메뉴(15px)보다 살짝 작게 */
+    color: #444; 
+    gap: 0;
+}
+
+.submenu a:hover {
+    color: #5a5ce8;
+    background-color: #f3f4f6; 
+}
+
+/* 활성화된 서브 메뉴 링크 */
+.submenu a.sub-active {
+    color: #5a5ce8;
+    font-weight: 600;
+    background-color: #eaeaff;
+    border-left: 3px solid #5a5ce8; 
+    padding-left: 37px; /* ✅ [수정] 왼쪽 선 추가로 인해 들여쓰기 재조정 */
+}
+
+/* ============================= */
+/* 관리자 푸터 (adminFooter.jsp) */
+/* ============================= */
+
+.admin-footer {
+    background-color: #2b2f36;
+    color: #d0d0d0;
+    padding: 30px 0;
+    border-top: 1px solid #3c3f46;
+    width: 100%;
+    margin-top: auto;
+    text-align: center;
+}
+
+.admin-footer-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 30px;
+}
+
+/* 로고 */
+.admin-footer-logo img {
+    height: 60px;
+    width: auto;
+    opacity: 0.9;
+    transition: opacity 0.3s ease;
+}
+.admin-footer-logo img:hover {
+    opacity: 1;
+}
+
+/* ============================= */
+/* 밝은 톤 관리자 푸터 스타일 */
+/* ============================= */
+.admin-footer-light {
+    background-color: #ffffff;
+    color: #555;
+    border-top: 1px solid #e0e0e0;
+    padding: 25px 0;
+    width: 100%;
+    text-align: center;
+    margin-top: auto;
+}
+
+.admin-footer-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 30px;
+}
+
+/* 로고 */
+.admin-footer-logo img {
+    height: 70px;
+    width: auto;
+    opacity: 0.95;
+    transition: opacity 0.3s ease;
+}
+.admin-footer-logo img:hover {
+    opacity: 1;
+}
+
+/* 링크 */
+.admin-footer-links {
+    list-style: none;
+    display: flex;
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-footer-links li a {
+    text-decoration: none;
+    color: #333;
+    font-size: 14px;
+    transition: color 0.3s ease, opacity 0.3s ease;
+}
+
+.admin-footer-links li a:hover {
+    color: #5a5ce8;
+    opacity: 0.8;
+}
+
+/* 반응형 */
+@media (max-width: 768px) {
+    .admin-footer-container {
+        flex-direction: column;
+        gap: 15px;
+    }
+}
+

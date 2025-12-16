@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="memberMapper">
+	<!-- 
+		MEMBER 테이블의 각 컬럼값을
+		자바의 Member 객체의 각 필드값으로 옮겨주는 resultMap
+		
+		**주소 관련 필드(postCode, addrMain, addrDetail)에 맞춰 매핑 수정 완료**
+	 -->
+	<resultMap id="memberResultSet" type="member">
+		<id column="MEMBER_NO" property="memberNo" />
+		<result column="MEMBER_ID" property="memberId"/>
+		<result column="MEMBER_PWD" property="memberPwd"/>
+		<result column="MEMBER_NAME" property="memberName"/>
+		<result column="MEMBER_NICK" property="memberNick"/> 
+		<result column="MEMBER_BIRTH_DATE" property="memberBirthDate"/>
+		<result column="GENDER" property="gender"/>
+		<result column="PHONE" property="phone"/>
+		<result column="EMAIL" property="email"/>
+		
+		<!-- 주소 필드를 VO 필드명(postCode, addrMain, addrDetail)에 맞게 매핑 수정 -->
+		<result column="POSTCODE" property="postCode"/> 
+		<result column="ADDR_MAIN" property="addrMain"/>  
+		<result column="ADDR_DETAIL" property="addrDetail"/>
+		
+		<result column="ENROLL_DATE" property="enrollDate"/>
+		<result column="MEMBER_STATUS" property="memberStatus"/>
+	</resultMap>
+	
+	<!-- 로그인용 쿼리문 (VO의 모든 필드를 매핑하므로 수정 불필요) -->
+	<select id="loginMember" parameterType="member"
+							 resultMap="memberResultSet">
+		
+		<!-- 암호화 작업 후 : 오로지 아이디로만 조회 -->
+		SELECT *
+		  FROM MEMBER
+		 WHERE MEMBER_ID = #{memberId}
+		   AND MEMBER_STATUS = 'Y'
+	</select>
+
+	<!-- 회원가입용 쿼리문 -->
+	<insert id="insertMember" parameterType="member">
+		INSERT INTO MEMBER(MEMBER_NO
+                  ,MEMBER_ID
+                  ,MEMBER_PWD
+                  ,MEMBER_NAME
+                  ,MEMBER_NICK
+                  ,PHONE
+                  ,EMAIL
+                  <!--  주소 컬럼명 추가 및 순서 조정  -->
+                  ,POSTCODE
+                  ,ADDR_MAIN
+                  ,ADDR_DETAIL
+                  ,MEMBER_BIRTH_DATE
+                  ,GENDER)
+        VALUES(MEMBER_SEQ.NEXTVAL
+				  ,#{memberId}
+				  ,#{memberPwd}
+				  ,#{memberName}
+				  ,#{memberNick}
+                  ,#{phone}
+                  ,#{email}
+                  ,#{postCode}
+                  ,#{addrMain}
+                  ,#{addrDetail}
+                  ,#{memberBirthDate}
+                  ,#{gender})
+    </insert>
+	
+	<!-- 회원 정보 수정용 쿼리문 -->
+	<update id="updateMember" parameterType="Member" >
+		UPDATE MEMBER
+		   SET MEMBER_NICK = #{memberNick}
+		     , PHONE = #{phone}
+		     , EMAIL = #{email}   
+		     <!-- 주소 필드 수정 -->
+		     , ADDR_MAIN = #{addrMain}
+		   	 , MEMBER_BIRTH_DATE = #{memberBirthDate}
+		 WHERE MEMBER_ID = #{memberId}
+		   AND MEMBER_STATUS = 'Y'
+	</update>
+	
+	<!-- 비밀번호 변경용 쿼리문 -->
+	<update id="updatePwd" parameterType="member">
+		UPDATE MEMBER
+		   SET MEMBER_PWD = #{memberPwd}
+		 WHERE MEMBER_ID = #{memberId}
+		   AND MEMBER_STATUS = 'Y'
+	</update>
+	
+	<!-- 회원 탈퇴용 쿼리문 -->
+	<delete id="deleteMember" parameterType="string"> 
+		UPDATE MEMBER
+		   SET MEMBER_STATUS = 'N'
+		 WHERE MEMBER_ID = #{memberId}
+		   AND MEMBER_STATUS = 'Y'
+	</delete>
+	
+	<!-- 아이디 중복 확인용 쿼리문 -->
+	<select id="ajaxIdCheck" parameterType="string" resultType="_int"> 
+		SELECT COUNT(*)
+		  FROM MEMBER
+		 WHERE MEMBER_ID = #{checkId}
+	</select>
+	
+	<!-- 아이디 중복 확인과는 다르게 탈퇴한 회원의 닉네임은 사용할 수 있어야하므로 -->
+	<!-- AND MEMBER_STATUS = 'Y' 추가 -->
+	<!-- 닉네임 중복 확인용 쿼리문-->
+	<select id="ajaxNicknameCheck" parameterType="string" resultType="_int">
+		SELECT COUNT(*)
+		  FROM MEMBER
+		 WHERE MEMBER_NICK = #{checkNickname}
+		   AND MEMBER_STATUS = 'Y'
+	</select>
+	
+	<!-- 이름과 이메일로 아이디 찾기 쿼리 -->
+	<select id="findIdByEmailAndName" parameterType="member" resultType="string">
+		SELECT MEMBER_ID
+		  FROM MEMBER
+		 WHERE MEMBER_NAME = #{memberName}
+		   AND EMAIL = #{email}
+		   AND MEMBER_STATUS = 'Y'
+	</select>
+	
+	<!-- 아이디와 이메일로 회원의 존재 여부 확인 (비밀번호 재설정 전 체크) -->
+	<select id="countMemberByIdAndEmail" parameterType="member" resultType="_int">
+		SELECT COUNT(*)
+		  FROM MEMBER
+		 WHERE MEMBER_ID = #{memberId}
+		   AND EMAIL = #{email}
+		   AND MEMBER_STATUS = 'Y'
+	</select>
+	
+	<!-- 기존 비밀번호와 새 비밀번호가 같은지 확인하기 위한 쿼리문 -->
+	<select id="selectPwdByMemberId" parameterType="string" resultType="string">
+		SELECT MEMBER_PWD
+		  FROM MEMBER
+		 WHERE MEMBER_ID = #{memberId}
+		   AND MEMBER_STATUS = 'Y'
+	</select>
+	
+	<!-- 회원 정보 조회용 쿼리문 -->
+    <select id="selectMember" parameterType="Member" resultMap="memberResultSet">
+	SELECT
+		MEMBER_NAME,
+		MEMBER_ID,
+		MEMBER_NICK,
+		EMAIL,
+		PHONE,
+		MEMBER_BIRTH_DATE,
+		ENROLL_DATE,
+		ADDR_MAIN,
+		ADDR_DETAIL
+	FROM MEMBER
+	WHERE MEMBER_ID = #{memberId}
+	</select>
+	
+	<!-- 현재 비밀번호 조회용 쿼리문 -->
+    <select id="selectMemberByNo" parameterType="int" resultMap="memberResultSet">
+       SELECT MEMBER_NO, MEMBER_ID, MEMBER_PWD, MEMBER_NAME
+	     FROM MEMBER
+	    WHERE MEMBER_NO = #{memberNo}
+    </select>	
+	
+	<!-- 비밀번호 변경용 쿼리문 -->
+	<update id="updatePassword" parameterType="Member">
+		UPDATE MEMBER
+		   SET MEMBER_PWD = #{memberPwd}
+		 WHERE MEMBER_NO = #{memberNo}
+		   AND MEMBER_STATUS = 'Y'
+	</update>
+	
+</mapper>

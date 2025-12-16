@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="messageMapper">
+
+    <resultMap id="messageResultSet" type="message">
+        <id property="msgNo" column="MSG_NO"/>
+        <result property="msgTitle" column="MSG_TITLE"/>
+        <result property="msgContent" column="MSG_CONTENT"/>
+        <result property="msgDate" column="MSG_DATE"/>
+        <result property="msgReadDate" column="MSG_READ_DATE"/>
+        <result property="msgDelStatus" column="MSG_DEL_STATUS"/>
+        <result property="senderDelStatus" column="SEN_DEL_STATUS"/>
+        <result property="receiverDelStatus" column="REC_DEL_STATUS"/>
+        <result property="sender" column="SENDER"/>
+        <result property="receiver" column="RECEIVER"/>
+        <result property="senderNick" column="SENDER_NICK"/>
+        <result property="receiverNick" column="RECEIVER_NICK"/>
+    </resultMap>
+
+    <!-- 1. 쪽지 보내기 -->
+    <insert id="insertMessage" parameterType="message">
+        INSERT INTO MESSAGE (
+            MSG_NO, MSG_TITLE, MSG_CONTENT,
+            MSG_DATE, SEN_DEL_STATUS, REC_DEL_STATUS,
+            SENDER, RECEIVER
+        ) VALUES (
+            MESSAGE_SEQ.NEXTVAL,
+            #{msgTitle},
+            #{msgContent},
+            SYSDATE,
+            'N',
+            'N',
+            #{sender},
+            #{receiver}
+        )
+    </insert>
+
+    <!-- 2. 받은 쪽지 목록 (발신자 닉네임 포함) -->
+    <select id="selectReceivedList" parameterType="_int" resultMap="messageResultSet">
+        SELECT M.*, 
+               (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = M.SENDER) AS SENDER_NICK
+        FROM MESSAGE M
+        WHERE M.RECEIVER = #{memberNo}
+          AND M.REC_DEL_STATUS = 'N'
+        ORDER BY M.MSG_NO DESC
+    </select>
+
+    <!-- 3. 보낸 쪽지 목록 (수신자 닉네임 포함) -->
+    <select id="selectSentList" parameterType="_int" resultMap="messageResultSet">
+        SELECT M.*,
+               (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = M.RECEIVER) AS RECEIVER_NICK
+        FROM MESSAGE M
+        WHERE M.SENDER = #{memberNo}
+          AND M.SEN_DEL_STATUS = 'N'
+        ORDER BY M.MSG_NO DESC
+    </select>
+    
+    <!-- 4. 삭제된 쪽지 목록 (발신자/수신자 닉네임 포함) -->
+    <select id="selectTrashList" parameterType="_int" resultMap="messageResultSet">
+        SELECT M.*,
+               (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = M.SENDER) AS SENDER_NICK,
+               (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = M.RECEIVER) AS RECEIVER_NICK
+        FROM MESSAGE M
+        WHERE (
+            (M.SENDER = #{memberNo} AND M.SEN_DEL_STATUS = 'Y')
+            OR
+            (M.RECEIVER = #{memberNo} AND M.REC_DEL_STATUS = 'Y')
+        )
+        ORDER BY M.MSG_NO DESC
+    </select>
+
+    <!-- 5. 쪽지 상세조회 (발신자/수신자 닉네임 포함) -->
+    <select id="selectMessageDetail" parameterType="_int" resultMap="messageResultSet">
+        SELECT M.*,
+               (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = M.SENDER) AS SENDER_NICK,
+               (SELECT MEMBER_NICK FROM MEMBER WHERE MEMBER_NO = M.RECEIVER) AS RECEIVER_NICK
+        FROM MESSAGE M
+        WHERE M.MSG_NO = #{msgNo}
+    </select>
+
+    <!-- 6. 읽음처리 -->
+    <update id="updateReadDate" parameterType="_int">
+        UPDATE MESSAGE
+        SET MSG_READ_DATE = SYSDATE
+        WHERE MSG_NO = #{msgNo}
+          AND MSG_READ_DATE IS NULL
+    </update>
+
+    <!-- 7. 삭제 (휴지통으로 이동) - 사용자별 -->
+    <update id="deleteMessage" parameterType="map">
+        UPDATE MESSAGE
+        SET 
+            SEN_DEL_STATUS = CASE 
+                WHEN SENDER = #{memberNo} THEN 'Y' 
+                ELSE SEN_DEL_STATUS 
+            END,
+            REC_DEL_STATUS = CASE 
+                WHEN RECEIVER = #{memberNo} THEN 'Y' 
+                ELSE REC_DEL_STATUS 
+            END
+        WHERE MSG_NO = #{msgNo}
+          AND (SENDER = #{memberNo} OR RECEIVER = #{memberNo})
+    </update>
+    
+    <!-- 8. 복구 - 사용자별 -->
+    <update id="restoreMessage" parameterType="map">
+        UPDATE MESSAGE
+        SET 
+            SEN_DEL_STATUS = CASE 
+                WHEN SENDER = #{memberNo} THEN 'N' 
+                ELSE SEN_DEL_STATUS 
+            END,
+            REC_DEL_STATUS = CASE 
+                WHEN RECEIVER = #{memberNo} THEN 'N' 
+                ELSE REC_DEL_STATUS 
+            END
+        WHERE MSG_NO = #{msgNo}
+          AND (SENDER = #{memberNo} OR RECEIVER = #{memberNo})
+    </update>
+
+    <!-- 9. 영구 삭제 - 사용자별 (양쪽 다 삭제한 경우 DB에서 삭제) -->
+    <delete id="permanentDelete" parameterType="map">
+        DELETE FROM MESSAGE
+        WHERE MSG_NO = #{msgNo}
+          AND (
+              (SENDER = #{memberNo} AND SEN_DEL_STATUS = 'Y' AND REC_DEL_STATUS = 'Y')
+              OR
+              (RECEIVER = #{memberNo} AND REC_DEL_STATUS = 'Y' AND SEN_DEL_STATUS = 'Y')
+          )
+    </delete>
+
+    <!-- 10. 회원 닉네임으로 회원번호 조회 -->
+    <select id="getMemberNoByNick" parameterType="string" resultType="_int">
+        SELECT MEMBER_NO
+        FROM MEMBER
+        WHERE MEMBER_NICK = #{memberNick}
+    </select>
+
+</mapper>

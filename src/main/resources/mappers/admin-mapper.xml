@@ -1,0 +1,505 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="adminMapper">
+	
+	<resultMap id="memberResultSet" type="member">
+		<id column="MEMBER_NO" property="memberNo" />
+		<result column="MEMBER_ID" property="memberId" />
+		<result column="MEMBER_PWD" property="memberPwd" />
+		<result column="MEMBER_NAME" property="memberName" />
+		<result column="MEMBER_NICK" property="memberNick" />
+		<result column="MEMBER_BIRTH_DATE" property="memberBirthDate" />
+		<result column="GENDER" property="gender" />
+		<result column="EMAIL" property="email" />
+		<result column="PHONE" property="phone" />
+		<result column="ENROLL_DATE" property="enrollDate" />
+		<result column="MEMBER_STATUS" property="memberStatus" />
+	</resultMap>
+	
+	<resultMap id="freeResultSet" type="free">
+		<id column="FREE_NO" property="freeNo" />
+		<result column="FREE_TITLE" property="freeTitle" />
+		<result column="FREE_CONTENT" property="freeContent" />
+		<result column="FREE_CREATE_DATE" property="freeCreateDate" />
+		<result column="FREE_VIEW" property="freeView" />
+		<result column="FREE_DELETE_STATUS" property="freeDeleteStatus" />
+		<result column="MEMBER_NO" property="memberNo" />
+		<result column="MEMBER_NICK" property="memberNick" />
+    </resultMap>
+    
+    <resultMap id="infoResultSet" type="info">
+		<id column="INFO_NO" property="infoNo" />
+		<result column="INFO_TITLE" property="infoTitle" />
+		<result column="INFO_CONTENT" property="infoContent" />
+		<result column="INFO_CREATE_DATE" property="infoCreateDate" />
+		<result column="INFO_VIEW" property="infoView" />
+		<result column="INFO_CATEGORY" property="infoCategory" /> <result column="INFO_DELETE_STATUS" property="infoDeleteStatus" />
+		<result column="MEMBER_NO" property="memberNo" />
+		<result column="MEMBER_NICK" property="memberNick" />
+    </resultMap>
+    
+    <resultMap id="itResultSet" type="it">
+    	<id column="IT_NO" property="itNo" />
+    	<result column="IT_TITLE" property="itTitle" />
+    	<result column="THUMBNAIL" property="thumbnail" />
+    	<result column="IT_CONTENT" property="itContent" />
+    	<result column="REPORTER" property="reporter" />
+    	<result column="NEWSPAPER" property="newspaper" />
+    	<result column="IT_CREATE_DATE" property="itCreateDate" />
+    	<result column="IT_VIEW" property="itView" />
+    	<result column="IT_DELETE_STATUS" property="itDeleteStatus" />
+    </resultMap>
+    
+    <resultMap id="knowledgeResultSet" type="knowledge">
+    	<id column="KNOWLEDGE_NO" property="knowledgeNo" />
+    	<result column="KNOWLEDGE_TITLE" property="knowledgeTitle" />
+    	<result column="KNOWLEDGE_CONTENT" property="knowledgeContent" />
+    	<result column="KNOWLEDGE_CREATE_DATE" property="knowledgeCreateDate" />
+    	<result column="KNOWLEDGE_VIEW" property="knowledgeView" />
+    	<result column="KNOWLEDGE_CATEGORY" property="knowledgeCategory" />
+    	<result column="KNOWLEDGE_DELETE_STATUS" property="knowledgeDeleteStatus" />
+    	<result column="MEMBER_NO" property="memberNo" />
+    	<result column="MEMBER_NICK" property="memberNick" />
+    </resultMap>
+    
+    <resultMap id="studyResultSet" type="study">
+		<id column="STUDY_NO" property="studyNo" />
+		<result column="STUDY_TITLE" property="studyTitle" />
+		<result column="STUDY_CONTENT" property="studyContent" />
+		<result column="STUDY_CREATE_DATE" property="studyCreateDate" />
+		<result column="STUDY_VIEW" property="studyView" />
+		<result column="STUDY_CATEGORY" property="studyCategory" /> <result column="STUDY_DELETE_STATUS" property="studyDeleteStatus" />
+		<result column="MEMBER_NO" property="memberNo" />
+		<result column="MEMBER_NICK" property="memberNick" />
+    </resultMap>
+    
+    <resultMap id="noticeResultSet" type="notice">
+    	<id column="NOTICE_NO" property="noticeNo" />
+    	<result column="NOTICE_TITLE" property="noticeTitle" />
+    	<result column="NOTICE_CONTENT" property="noticeContent" />
+    	<result column="NOTICE_CREATE_DATE" property="noticeCreateDate" />
+    	<result column="NOTICE_VIEW" property="noticeView" />
+    	<result column="NOTICE_DELETE_STATUS" property="noticeDeleteStatus" />
+    </resultMap>
+	
+	<select id="selectMemberList" resultMap="memberResultSet">
+		SELECT
+			MEMBER_NO,
+			MEMBER_ID,
+			MEMBER_NAME,
+			GENDER,
+			PHONE,
+			EMAIL,
+			ENROLL_DATE,
+			MEMBER_STATUS
+		FROM MEMBER
+		ORDER BY ENROLL_DATE DESC
+	</select>
+	
+	<update id="deleteMemberAdmin" parameterType="string">
+		UPDATE MEMBER
+		   SET MEMBER_STATUS = 'N'
+		 WHERE MEMBER_ID = #{memberId}
+		   AND MEMBER_STATUS = 'Y'
+		   AND MEMBER_ID NOT LIKE 'admin'
+	</update>
+	
+	<update id="deleteCheckMember" parameterType="java.util.List">
+        UPDATE MEMBER
+           SET MEMBER_STATUS = 'N'
+         WHERE MEMBER_NO IN
+        <foreach collection="list" item="memberNo" open="(" separator="," close=")">
+            #{memberNo}
+        </foreach>
+           AND MEMBER_STATUS = 'Y'
+           AND MEMBER_ID NOT LIKE 'admin'
+    </update>
+	
+	<select id="searchMemberByName" resultMap="memberResultSet">
+		SELECT
+			MEMBER_NO,
+			MEMBER_ID,
+			MEMBER_NAME,
+			GENDER,
+			PHONE,
+			EMAIL,
+			ENROLL_DATE,
+			MEMBER_STATUS
+		  FROM MEMBER
+		 WHERE MEMBER_NAME LIKE '%' || #{memberName} || '%' 
+	</select>
+	
+	<select id="searchMemberById" resultMap="memberResultSet">
+		SELECT
+			MEMBER_NO,
+			MEMBER_ID,
+			MEMBER_NAME,
+			GENDER,
+			PHONE,
+			EMAIL,
+			ENROLL_DATE,
+			MEMBER_STATUS
+		  FROM MEMBER
+		 WHERE MEMBER_ID = #{memberId}
+	</select>
+	
+	<select id="selectMemberDetail" resultMap="memberResultSet" parameterType="_int">
+	    SELECT
+	        *
+	    FROM MEMBER
+	    WHERE MEMBER_NO = #{memberNo}
+	</select>
+	
+	<select id="selectListCount" resultType="_int">
+        SELECT COUNT(*) FROM MEMBER
+    </select>
+    
+    <select id="selectFreeListCount" resultType="_int">
+        SELECT COUNT(*) FROM FREE_BBS 
+    </select>
+    
+    <select id="selectFreeList" resultMap="freeResultSet">
+    	SELECT 
+            T1.FREE_NO,
+            T1.FREE_TITLE,
+            T2.MEMBER_NICK,
+            T1.FREE_CREATE_DATE,
+            T1.FREE_VIEW,
+            T1.FREE_DELETE_STATUS, T1.MEMBER_NO
+          FROM FREE_BBS T1
+          JOIN MEMBER T2 ON T1.MEMBER_NO = T2.MEMBER_NO  ORDER BY T1.FREE_NO DESC
+    </select>
+    
+    <update id="deleteFreeBbs" parameterType="_int">
+    	UPDATE FREE_BBS
+    	   SET FREE_DELETE_STATUS = 'Y'
+    	 WHERE FREE_NO = #{bbsNo}
+    	   AND FREE_DELETE_STATUS = 'N'
+    </update>
+
+    <update id="deleteFreeBbsCheck" parameterType="list">
+    	UPDATE FREE_BBS
+    	   SET FREE_DELETE_STATUS = 'Y'
+    	 WHERE FREE_NO IN
+    	 <foreach collection="list" item="bbsNo" open="(" separator="," close=")">
+    	 	#{bbsNo}
+    	 </foreach>
+    	   AND FREE_DELETE_STATUS = 'N'
+    </update>
+    
+    
+    <select id="selectInfoListCount" resultType="_int">
+        SELECT COUNT(*) FROM INFO_BBS 
+    </select>
+    
+    <select id="selectInfoList" resultMap="infoResultSet">
+    	SELECT 
+            T1.INFO_NO,
+            T1.INFO_TITLE,
+            T2.MEMBER_NICK,
+            T1.INFO_CREATE_DATE,
+            T1.INFO_VIEW,
+            T1.INFO_CATEGORY, T1.INFO_DELETE_STATUS, T1.MEMBER_NO
+          FROM INFO_BBS T1
+          JOIN MEMBER T2 ON T1.MEMBER_NO = T2.MEMBER_NO  
+          ORDER BY T1.INFO_NO DESC
+    </select>
+    
+    <update id="deleteInfoBbs" parameterType="_int">
+    	UPDATE INFO_BBS
+    	   SET INFO_DELETE_STATUS = 'Y'
+    	 WHERE INFO_NO = #{infoNo}
+    	   AND INFO_DELETE_STATUS = 'N'
+    </update>
+
+    <update id="deleteInfoBbsCheck" parameterType="list">
+    	UPDATE INFO_BBS
+    	   SET INFO_DELETE_STATUS = 'Y'
+    	 WHERE INFO_NO IN
+    	 <foreach collection="list" item="infoNo" open="(" separator="," close=")">
+    	 	#{infoNo}
+    	 </foreach>
+    	   AND INFO_DELETE_STATUS = 'N'
+    </update>
+    
+    
+    <select id="selectItListCount" resultType="_int">
+        SELECT COUNT(*) FROM IT_BBS 
+    </select>
+    
+    <select id="selectItList" resultMap="itResultSet">
+    	SELECT
+            IT_NO,
+            IT_TITLE,
+            IT_CREATE_DATE,
+            IT_VIEW,
+            IT_DELETE_STATUS, THUMBNAIL, REPORTER, NEWSPAPER
+          FROM IT_BBS
+          ORDER BY IT_NO DESC
+    </select>
+    
+    <update id="deleteItBbs" parameterType="_int">
+    	UPDATE IT_BBS
+    	   SET IT_DELETE_STATUS = 'Y'
+    	 WHERE IT_NO = #{itNo}
+    	   AND IT_DELETE_STATUS = 'N'
+    </update>
+    
+    <update id="deleteItBbsCheck" parameterType="list">
+    	UPDATE IT_BBS
+    	   SET IT_DELETE_STATUS = 'Y'
+    	 WHERE IT_NO IN
+    	 <foreach collection="list" item="itNo" open="(" separator="," close=")">
+    	 	#{itNo}
+    	 </foreach>
+    	   AND IT_DELETE_STATUS = 'N'
+    </update>
+    
+    
+    <select id="selectStudyListCount" resultType="_int">
+        SELECT COUNT(*) FROM STUDY_BBS 
+    </select>
+    
+    <select id="selectStudyList" resultMap="studyResultSet">
+    	SELECT 
+            T1.STUDY_NO,
+            T1.STUDY_TITLE,
+            T2.MEMBER_NICK,
+            T1.STUDY_CREATE_DATE,
+            T1.STUDY_VIEW,
+            T1.STUDY_CATEGORY,
+            T1.STUDY_DELETE_STATUS, T1.MEMBER_NO
+          FROM STUDY_BBS T1
+          JOIN MEMBER T2 ON T1.MEMBER_NO = T2.MEMBER_NO  
+          ORDER BY T1.STUDY_NO DESC
+    </select>
+    
+    <update id="deleteStudyBbs" parameterType="_int">
+    	UPDATE STUDY_BBS
+    	   SET STUDY_DELETE_STATUS = 'Y'
+    	 WHERE STUDY_NO = #{studyNo}
+    	   AND STUDY_DELETE_STATUS = 'N'
+    </update>
+
+    <update id="deleteStudyBbsCheck" parameterType="list">
+    	UPDATE STUDY_BBS
+    	   SET STUDY_DELETE_STATUS = 'Y'
+    	 WHERE STUDY_NO IN
+    	 <foreach collection="list" item="studyNo" open="(" separator="," close=")">
+    	 	#{studyNo}
+    	 </foreach>
+    	   AND STUDY_DELETE_STATUS = 'N'
+    </update>
+
+
+    <select id="selectNoticeListCount" resultType="_int">
+        SELECT COUNT(*) FROM NOTICE
+    </select>
+    
+    <select id="selectNoticeList" resultMap="noticeResultSet">
+    	SELECT 
+            NOTICE_NO,
+            NOTICE_TITLE,
+            NOTICE_CREATE_DATE,
+            NOTICE_VIEW,
+            NOTICE_DELETE_STATUS
+          FROM NOTICE
+          ORDER BY NOTICE_NO DESC
+    </select>
+    
+    <update id="deleteNoticeBbs" parameterType="_int">
+    	UPDATE NOTICE
+    	   SET NOTICE_DELETE_STATUS = 'Y'
+    	 WHERE NOTICE_NO = #{noticeNo}
+    	   AND NOTICE_DELETE_STATUS = 'N'
+    </update>
+
+    <update id="deleteNoticeBbsCheck" parameterType="list">
+    	UPDATE NOTICE
+    	   SET NOTICE_DELETE_STATUS = 'Y'
+    	 WHERE NOTICE_NO IN
+    	 <foreach collection="list" item="noticeNo" open="(" separator="," close=")">
+    	 	#{noticeNo}
+    	 </foreach>
+    	   AND NOTICE_DELETE_STATUS = 'N'
+    </update>
+
+
+    <select id="selectKnowledgeListCount" resultType="_int">
+        SELECT COUNT(*) FROM KNOWLEDGE_BBS 
+    </select>
+    
+
+	<select id="selectKnowledgeList" resultMap="knowledgeResultSet" parameterType="map">
+	    SELECT *
+	    FROM (
+	        SELECT A.*, ROWNUM AS RNUM
+	        FROM (
+	            SELECT 
+	                T1.KNOWLEDGE_NO,
+	                T1.KNOWLEDGE_TITLE,
+	                T2.MEMBER_NICK,
+	                T1.KNOWLEDGE_CREATE_DATE,
+	                T1.KNOWLEDGE_VIEW,
+	                T1.KNOWLEDGE_CATEGORY,
+	                T1.KNOWLEDGE_DELETE_STATUS,
+	                T1.MEMBER_NO
+	            FROM KNOWLEDGE_BBS T1
+	            JOIN MEMBER T2 ON T1.MEMBER_NO = T2.MEMBER_NO  
+	            ORDER BY T1.KNOWLEDGE_NO DESC
+	        ) A
+	    )
+	    WHERE RNUM BETWEEN #{startRow} AND #{endRow}
+	</select>
+    
+    <update id="deleteKnowledgeBbs" parameterType="_int">
+    	UPDATE KNOWLEDGE_BBS
+    	   SET KNOWLEDGE_DELETE_STATUS = 'Y'
+    	 WHERE KNOWLEDGE_NO = #{knowledgeNo}
+    	   AND KNOWLEDGE_DELETE_STATUS = 'N'
+    </update>
+
+    <update id="deleteKnowledgeBbsCheck" parameterType="list">
+    	UPDATE KNOWLEDGE_BBS
+    	   SET KNOWLEDGE_DELETE_STATUS = 'Y'
+    	 WHERE KNOWLEDGE_NO IN
+    	 <foreach collection="list" item="knowledgeNo" open="(" separator="," close=")">
+    	 	#{knowledgeNo}
+    	 </foreach>
+    	   AND KNOWLEDGE_DELETE_STATUS = 'N'
+    </update>
+    
+    <select id="getTotalMemberCount" resultType="long">
+        SELECT COUNT(*) FROM MEMBER
+        WHERE MEMBER_STATUS = 'Y'
+    </select>
+
+    <select id="getTotalPostCount" resultType="long">
+        SELECT SUM(POST_COUNT) FROM (
+            SELECT COUNT(*) POST_COUNT FROM FREE_BBS WHERE FREE_DELETE_STATUS = 'N'
+            UNION ALL
+            SELECT COUNT(*) POST_COUNT FROM INFO_BBS WHERE INFO_DELETE_STATUS = 'N'
+            UNION ALL
+            SELECT COUNT(*) POST_COUNT FROM IT_BBS WHERE IT_DELETE_STATUS = 'N'
+            UNION ALL
+            SELECT COUNT(*) POST_COUNT FROM STUDY_BBS WHERE STUDY_DELETE_STATUS = 'N'
+            UNION ALL
+            SELECT COUNT(*) POST_COUNT FROM KNOWLEDGE_BBS WHERE KNOWLEDGE_DELETE_STATUS = 'N'
+            UNION ALL
+            SELECT COUNT(*) POST_COUNT FROM NOTICE WHERE NOTICE_DELETE_STATUS = 'N'
+        )
+    </select>
+
+	<!-- 좋아요 많은 게시글 TOP 5 조회 - 수정 버전 -->
+	<select id="getTopLikePosts" resultType="map">
+	    SELECT *
+	    FROM (
+	        SELECT *
+	        FROM (
+	            SELECT 
+	                'free' AS BOARD_TYPE,
+	                B.FREE_NO AS POST_NO,
+	                '자유 게시판' AS BBS_NAME,
+	                B.FREE_TITLE AS TITLE,  
+	                COUNT(L.MEMBER_NO) AS LIKE_COUNT
+	            FROM FREE_BBS B
+	            LEFT JOIN FREE_LIKE L ON B.FREE_NO = L.FREE_NO
+	            WHERE B.FREE_DELETE_STATUS = 'N' 
+	            GROUP BY B.FREE_NO, B.FREE_TITLE
+	            HAVING COUNT(L.MEMBER_NO) > 0 
+	            
+	            UNION ALL
+	            
+	            SELECT 
+	                'knowledge' AS BOARD_TYPE,
+	                K.KNOWLEDGE_NO AS POST_NO,
+	                '지식인 게시판' AS BBS_NAME,
+	                K.KNOWLEDGE_TITLE AS TITLE,
+	                COUNT(L.MEMBER_NO) AS LIKE_COUNT
+	            FROM KNOWLEDGE_BBS K
+	            LEFT JOIN KNOWLEDGE_LIKE L ON K.KNOWLEDGE_NO = L.KNOWLEDGE_NO
+	            WHERE K.KNOWLEDGE_DELETE_STATUS = 'N'
+	            GROUP BY K.KNOWLEDGE_NO, K.KNOWLEDGE_TITLE
+	            HAVING COUNT(L.MEMBER_NO) > 0
+	            
+	        ) RANKING_DATA
+	        ORDER BY LIKE_COUNT DESC
+	    )
+	    WHERE ROWNUM <![CDATA[ <= ]]> 5
+	</select>
+	
+	<!-- 댓글 많은 게시글 TOP 5 조회 - 수정 버전 -->
+	<select id="getTopReplyPosts" resultType="map">
+	    SELECT *
+	    FROM (
+	        SELECT *
+	        FROM (
+	            SELECT 
+	                'free' AS BOARD_TYPE,
+	                B.FREE_NO AS POST_NO,
+	                '자유 게시판' AS BBS_NAME,
+	                B.FREE_TITLE AS TITLE, 
+	                COUNT(R.FREE_REPLY_NO) AS REPLY_COUNT
+	            FROM FREE_BBS B
+	            LEFT JOIN FREE_REPLY R ON B.FREE_NO = R.FREE_NO
+	                AND R.FREE_REPLY_DELETE_STATUS = 'N'
+	            WHERE B.FREE_DELETE_STATUS = 'N'
+	            GROUP BY B.FREE_NO, B.FREE_TITLE
+	            HAVING COUNT(R.FREE_REPLY_NO) > 0
+	
+	            UNION ALL
+	
+	            SELECT 
+	                'info' AS BOARD_TYPE,
+	                B.INFO_NO AS POST_NO,
+	                '정보나눔 게시판' AS BBS_NAME,
+	                B.INFO_TITLE AS TITLE, 
+	                COUNT(R.INFO_REPLY_NO) AS REPLY_COUNT
+	            FROM INFO_BBS B
+	            LEFT JOIN INFO_REPLY R ON B.INFO_NO = R.INFO_NO
+	                AND R.INFO_REPLY_DELETE_STATUS = 'N'
+	            WHERE B.INFO_DELETE_STATUS = 'N'
+	            GROUP BY B.INFO_NO, B.INFO_TITLE
+	            HAVING COUNT(R.INFO_REPLY_NO) > 0
+	
+	            UNION ALL
+	
+	            SELECT 
+	                'study' AS BOARD_TYPE,
+	                B.STUDY_NO AS POST_NO,
+	                '스터디 게시판' AS BBS_NAME,
+	                B.STUDY_TITLE AS TITLE,
+	                COUNT(R.STUDY_REPLY_NO) AS REPLY_COUNT
+	            FROM STUDY_BBS B
+	            LEFT JOIN STUDY_REPLY R ON B.STUDY_NO = R.STUDY_NO
+	                AND R.STUDY_REPLY_DELETE_STATUS = 'N'
+	            WHERE B.STUDY_DELETE_STATUS = 'N'
+	            GROUP BY B.STUDY_NO, B.STUDY_TITLE
+	            HAVING COUNT(R.STUDY_REPLY_NO) > 0
+	
+	            UNION ALL
+	
+	            SELECT 
+	                'knowledge' AS BOARD_TYPE,
+	                B.KNOWLEDGE_NO AS POST_NO,
+	                '지식인 게시판' AS BBS_NAME,
+	                B.KNOWLEDGE_TITLE AS TITLE,
+	                COUNT(R.KNOWLEDGE_REPLY_NO) AS REPLY_COUNT
+	            FROM KNOWLEDGE_BBS B
+	            LEFT JOIN KNOWLEDGE_REPLY R ON B.KNOWLEDGE_NO = R.KNOWLEDGE_NO
+	                AND R.KNOWLEDGE_REPLY_DELETE_STATUS = 'N'
+	            WHERE B.KNOWLEDGE_DELETE_STATUS = 'N'
+	            GROUP BY B.KNOWLEDGE_NO, B.KNOWLEDGE_TITLE
+	            HAVING COUNT(R.KNOWLEDGE_REPLY_NO) > 0
+	            
+	        ) RANKING_DATA
+	        ORDER BY REPLY_COUNT DESC
+	    )
+	    WHERE ROWNUM <![CDATA[ <= ]]> 5
+	</select>
+	   
+ 	
+    
+</mapper>

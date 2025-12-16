@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="infoMapper">
+	
+    <resultMap id="infoResultMap" type="infoBoard">
+		<id column="INFO_NO" property="infoNo" />
+		<result column="INFO_TITLE" property="infoTitle" />
+		<result column="INFO_CONTENT" property="infoContent" />
+		<result column="INFO_VIEW" property="infoView" />
+		<result column="INFO_CREATE_DATE" property="infoCreateDate" />
+		<result column="INFO_DELETE_STATUS" property="infoDeleteStatus" />
+		<result column="MEMBER_NO" property="memberNo" />
+		<result column="INFO_CATEGORY" property="infoCategory" /> 
+		
+		<result column="MEMBER_NICK" property="writerNickName" /> 
+        <result column="REPLY_COUNT" property="replyCount" /> 
+    </resultMap>
+    
+    <resultMap id="infoBoardFileResultMap" type="infoBoardFile">
+        <id property="fileNo" column="INFO_FILE_NO"/>
+        <result property="infoNo" column="INFO_NO"/>
+        <result property="originName" column="INFO_FILE_ORIGIN_NAME"/>
+        <result property="changeName" column="INFO_FILE_CHANGE_NAME"/>
+        <result property="filePath" column="INFO_FILE_PATH"/>
+        <result property="uploadDate" column="UPLOAD_DATE"/>
+        <result column="INFO_FILE_DELETE_STATUS" property="deleteStatus"/>
+    </resultMap>
+    
+    <resultMap id="infoBookmarkResultMap" type="infoBookmark">
+        <id property="memberNo" column="MEMBER_NO"/>
+        <id property="infoNo" column="INFO_NO"/>
+    </resultMap>
+    
+    <!-- 🚨 [수정 필요] 댓글 resultMap의 type을 infoBoardReply로 변경합니다. -->
+    <resultMap id="replyResultMap" type="infoBoardReply">
+    	<id column="INFO_REPLY_NO" property="replyNo"/>
+        <result column="INFO_NO" property="infoNo"/>
+        <result column="INFO_REPLY_CONTENT" property="replyContent"/>
+        <result column="INFO_REPLY_DATE" property="replyCreateDate"/>
+        <result column="INFO_REPLY_DELETE_STATUS" property="replyDeleteStatus"/>
+        <result column="MEMBER_NO" property="memberNo"/>
+        <result column="MEMBER_NICK" property="writerNickName"/>
+    </resultMap>
+    
+    <!-- 검색 조건에 따른 전체 게시글 수 카운트 -->
+    <select id="selectListCount" resultType="_int" parameterType="map">
+        SELECT COUNT(*) 
+          FROM INFO_BBS B
+          LEFT JOIN MEMBER M ON (B.MEMBER_NO = M.MEMBER_NO)
+         WHERE B.INFO_DELETE_STATUS = 'N'
+        
+        <if test="infoCategory != null and infoCategory != ''">
+        	AND B.INFO_CATEGORY = #{infoCategory}
+        </if>
+        
+        <if test="searchType != null and searchType != '' and searchKeyword != null and searchKeyword != ''">
+        	<choose>
+        		<when test="searchType == 'title'">
+        			AND B.INFO_TITLE LIKE '%' || #{searchKeyword} || '%'
+        		</when>
+        		<when test="searchType == 'content'">
+        			AND B.INFO_CONTENT LIKE '%' || #{searchKeyword} || '%'
+        		</when>
+        		<when test="searchType == 'writer'">
+        			AND M.MEMBER_NICK LIKE '%' || #{searchKeyword} || '%'
+        		</when>
+        	</choose>
+        </if>
+    </select>
+    
+    <!-- 게시글 목록 조회 및 페이징 -->
+    <select id="selectInfoList" resultMap="infoResultMap" parameterType="map">
+        SELECT *
+          FROM (
+               SELECT ROWNUM RNUM, T.*
+                 FROM (
+                       SELECT 
+                            B.INFO_NO,
+                            B.INFO_TITLE,
+                            B.INFO_VIEW,
+                            B.INFO_CREATE_DATE,
+                            B.INFO_CATEGORY, 
+                            B.MEMBER_NO,
+                            M.MEMBER_NICK,
+                            NVL(R.REPLY_COUNT, 0) AS REPLY_COUNT
+                         FROM INFO_BBS B
+                         LEFT JOIN MEMBER M ON (B.MEMBER_NO = M.MEMBER_NO)
+                         
+                         LEFT JOIN (
+                             SELECT INFO_NO, COUNT(*) AS REPLY_COUNT
+                             FROM INFO_REPLY
+                             WHERE INFO_REPLY_DELETE_STATUS = 'N'
+                             GROUP BY INFO_NO
+                         ) R ON (B.INFO_NO = R.INFO_NO)
+                         
+                        WHERE B.INFO_DELETE_STATUS = 'N'
+                        
+                        <if test="infoCategory != null and infoCategory != ''">
+                        	AND B.INFO_CATEGORY = #{infoCategory}
+                        </if>
+                        
+                        <if test="searchType != null and searchType != '' and searchKeyword != null and searchKeyword != ''">
+                        	<choose>
+                        		<when test="searchType == 'title'">
+                        			AND B.INFO_TITLE LIKE '%' || #{searchKeyword} || '%'
+                        		</when>
+                        		<when test="searchType == 'content'">
+                        			AND B.INFO_CONTENT LIKE '%' || #{searchKeyword} || '%'
+                        		</when>
+                        		<when test="searchType == 'writer'">
+                        			AND M.MEMBER_NICK LIKE '%' || #{searchKeyword} || '%'
+                        		</when>
+                        	</choose>
+                        </if>
+                        
+                        ORDER BY B.INFO_NO DESC
+                      ) T
+               )
+         WHERE RNUM BETWEEN #{startRow} AND #{endRow}
+    </select>
+    
+    <!-- 게시글 상세 조회 -->
+    <select id="selectInfoBbs" resultMap="infoResultMap" parameterType="_int">
+	    SELECT 
+	        B.INFO_NO,
+	        B.INFO_TITLE,
+	        B.INFO_CONTENT,
+	        B.INFO_VIEW,
+	        B.INFO_CREATE_DATE,
+	        B.MEMBER_NO,
+	        C.MEMBER_NICK,
+	        B.INFO_CATEGORY
+	    FROM INFO_BBS B
+	    JOIN MEMBER C ON (B.MEMBER_NO = C.MEMBER_NO)
+	    WHERE B.INFO_NO = #{infoNo}
+	      AND B.INFO_DELETE_STATUS = 'N'
+	</select>
+    
+    <!-- 조회수 증가 -->
+    <update id="increaseInfoBbsCount" parameterType="_int">
+	    UPDATE INFO_BBS
+	       SET INFO_VIEW = INFO_VIEW + 1
+	     WHERE INFO_NO = #{infoNo}
+	       AND INFO_DELETE_STATUS = 'N'
+	</update>
+    
+    <!-- 새 게시글 등록 -->
+    <insert id="insertInfoBbs" parameterType="infoBoard" useGeneratedKeys="true" keyProperty="infoNo">
+        <selectKey keyProperty="infoNo" resultType="_int" order="BEFORE">
+            SELECT INFO_SEQ.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO INFO_BBS (
+            INFO_NO, 
+            INFO_TITLE, 
+            INFO_CONTENT, 
+            INFO_VIEW, 
+            MEMBER_NO,
+            INFO_CATEGORY
+        ) VALUES (
+            #{infoNo}, 
+            #{infoTitle}, 
+            #{infoContent}, 
+            DEFAULT, 
+            #{memberNo},
+            #{infoCategory}
+        )
+    </insert>
+    
+    <!-- 첨부 파일 정보 등록 -->
+    <insert id="insertInfoFile" parameterType="infoBoardFile">
+        INSERT INTO INFO_FILE (
+            INFO_FILE_NO,
+            INFO_NO, 
+            INFO_FILE_ORIGIN_NAME, 
+            INFO_FILE_CHANGE_NAME, 
+            INFO_FILE_PATH, 
+            UPLOAD_DATE,
+            INFO_FILE_DELETE_STATUS
+        ) VALUES (
+            INFO_FILE_SEQ.NEXTVAL, 
+            #{infoNo}, 
+            #{originName}, 
+            #{changeName}, 
+            #{filePath}, 
+            DEFAULT,
+            DEFAULT
+        )
+    </insert>
+    
+    <!-- 첨부 파일 목록 조회 -->
+    <select id="selectInfoFileList" resultMap="infoBoardFileResultMap" parameterType="_int">
+        SELECT 
+            INFO_FILE_NO, 
+            INFO_NO,
+            INFO_FILE_ORIGIN_NAME,
+            INFO_FILE_CHANGE_NAME,
+            INFO_FILE_PATH,
+            UPLOAD_DATE,
+            INFO_FILE_DELETE_STATUS
+          FROM INFO_FILE
+         WHERE INFO_NO = #{infoNo}
+           AND INFO_FILE_DELETE_STATUS = 'N'
+    </select>
+    
+    <!-- 게시글 내용 수정 -->
+    <update id="updateInfoBbs" parameterType="infoBoard">
+	    	UPDATE INFO_BBS
+	    	   SET INFO_TITLE = #{infoTitle},
+	    	       INFO_CONTENT = #{infoContent},
+	    	       INFO_CATEGORY = #{infoCategory}
+	    	 WHERE INFO_NO = #{infoNo}
+	    	   AND INFO_DELETE_STATUS = 'N'
+    </update>
+    
+    <!-- 첨부 파일 논리적 삭제 -->
+    <update id="deleteInfoFile" parameterType="_int">
+	    	UPDATE INFO_FILE
+	    	   SET INFO_FILE_DELETE_STATUS = 'Y'
+	    	 WHERE INFO_FILE_NO = #{fileNo}
+	    	   AND INFO_FILE_DELETE_STATUS = 'N'
+    </update>
+
+	<!-- 게시글 번호(infoNo)에 해당하는 모든 첨부 파일 논리적 삭제 -->
+    <update id="deleteInfoFileByInfoNo" parameterType="_int">
+	    	UPDATE INFO_FILE
+	    	   SET INFO_FILE_DELETE_STATUS = 'Y'
+	    	 WHERE INFO_NO = #{infoNo}
+	    	   AND INFO_FILE_DELETE_STATUS = 'N'
+    </update>
+
+	<!-- 단일 게시글 논리적 삭제 -->
+    <update id="deleteInfoBbs" parameterType="_int">
+	    	UPDATE INFO_BBS
+	    	   SET INFO_DELETE_STATUS = 'Y'
+	    	 WHERE INFO_NO = #{infoNo}
+	    	   AND INFO_DELETE_STATUS = 'N'
+    </update>
+    
+    <!-- 파일 번호에 따라 파일 정보 조회-->
+    <select id="selectInfoFile" resultMap="infoBoardFileResultMap" parameterType="_int">
+        SELECT 
+            INFO_FILE_NO, 
+            INFO_NO,
+            INFO_FILE_ORIGIN_NAME,
+            INFO_FILE_CHANGE_NAME,
+            INFO_FILE_PATH,
+            UPLOAD_DATE,
+            INFO_FILE_DELETE_STATUS
+          FROM INFO_FILE
+         WHERE INFO_FILE_NO = #{fileNo}
+           AND INFO_FILE_DELETE_STATUS = 'N'
+    </select>
+    
+    <!-- 북마크 관련 기능 -->
+    
+    <select id="checkBookmarkStatus" parameterType="map" resultType="_int">
+        SELECT COUNT(*)
+          FROM INFO_BOOKMARK
+         WHERE MEMBER_NO = #{memberNo}
+           AND INFO_NO = #{infoNo}
+    </select>
+    
+    <insert id="insertBookmark" parameterType="map">
+        INSERT INTO INFO_BOOKMARK (MEMBER_NO, INFO_NO)
+        VALUES (#{memberNo}, #{infoNo})
+    </insert>
+    
+    <delete id="deleteBookmark" parameterType="map">
+        DELETE FROM INFO_BOOKMARK
+         WHERE MEMBER_NO = #{memberNo}
+           AND INFO_NO = #{infoNo}
+    </delete>
+    
+    <!-- =================================== -->
+    <!-- 🌟 댓글 기능 쿼리 시작 🌟 -->
+    <!-- =================================== -->
+    
+    <!-- 1. 댓글 목록 조회 -->
+    <select id="selectReplyList" parameterType="_int" resultMap="replyResultMap">
+    	SELECT INFO_REPLY_NO, 
+    	       INFO_REPLY_CONTENT,
+    	       TO_CHAR(INFO_REPLY_DATE, 'YYYY-MM-DD HH24:MI') INFO_REPLY_DATE,
+    	       INFO_REPLY_DELETE_STATUS,
+    	       T1.MEMBER_NO,
+    	       INFO_NO,
+    	       T2.MEMBER_NICK
+    	  FROM INFO_REPLY T1
+    	  JOIN MEMBER T2 ON (T1.MEMBER_NO = T2.MEMBER_NO)
+    	 WHERE INFO_NO = #{infoNo}
+    	   AND INFO_REPLY_DELETE_STATUS = 'N'
+         ORDER BY INFO_REPLY_DATE ASC
+    </select>
+
+    <!-- 2. 댓글 등록 -->
+    <insert id="insertReply" parameterType="infoBoardReply">
+	    	INSERT INTO INFO_REPLY (INFO_REPLY_NO,
+	    						    INFO_REPLY_CONTENT, 
+	    						    MEMBER_NO,
+	    						    INFO_NO)
+	    					VALUES (INFO_REPLY_SEQ.NEXTVAL,
+	    							#{replyContent},
+	    							#{memberNo},
+	    							#{infoNo})
+    </insert>
+    
+    <!-- 3. 댓글 수정 -->
+    <update id="updateReply" parameterType="map">
+    	UPDATE INFO_REPLY
+    	   SET INFO_REPLY_CONTENT = #{replyContent}
+    	 WHERE INFO_REPLY_NO = #{replyNo}
+    	   AND MEMBER_NO = #{memberNo}
+    	   AND INFO_REPLY_DELETE_STATUS = 'N'
+    </update>
+    
+    <!-- 4. 댓글 삭제 (논리적 삭제) -->
+    <update id="deleteReply" parameterType="_int">
+    	UPDATE INFO_REPLY
+    	   SET INFO_REPLY_DELETE_STATUS = 'Y'
+    	 WHERE INFO_REPLY_NO = #{replyNo}
+    </update>
+    
+    <!-- 해당 게시글의 모든 댓글 삭제 -->
+	<update id="deleteReplyByInfoNo" parameterType="_int">
+	    UPDATE INFO_REPLY
+	    SET INFO_REPLY_DELETE_STATUS = 'Y'
+	    WHERE INFO_NO = #{value}
+	</update>
+    
+</mapper>
